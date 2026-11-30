@@ -10,10 +10,10 @@ export interface VoiceOption {
   hint?: string;
 }
 
-/** 已部署的 Node.js 版 TTS 服务 */
-const API_BASE = 'https://37mtjgmjr6aom913hhd.traesite.cn';
-/** 接口取不到发音人时的兜底：en-US-SaraNeural */
-const FALLBACK_VOICE = '14';
+/** 已部署的 Node.js 版 TTS 服务（构建期可用 VITE_TTS_API_BASE 覆盖） */
+const API_BASE = (import.meta.env.VITE_TTS_API_BASE || 'https://37mtjgmjr6aom913hhd.traesite.cn').replace(/\/+$/, '');
+/** 接口取不到发音人时留空，由服务端优先选择 en-US 音色 */
+const FALLBACK_VOICE = import.meta.env.VITE_TTS_FALLBACK_VOICE || '';
 const MODE_KEY = 'tia-tts-mode';
 const VOICE_KEYS: Record<TtsMode, string> = {
   native: 'tia-tts-native-voice',
@@ -138,7 +138,11 @@ export function getApiVoices(): Promise<VoiceOption[]> {
     } finally {
       window.clearTimeout(timer);
     }
-  })();
+  })().then((list) => {
+    // 空结果不长期缓存，下次打开弹窗时会重新请求
+    if (!list.length) apiVoicePromise = null;
+    return list;
+  });
   apiVoicePromise.catch(() => {
     apiVoicePromise = null;
   });
@@ -155,33 +159,61 @@ async function resolveApiVoice(): Promise<string> {
 }
 
 let activeAudio: HTMLAudioElement | null = null;
+let settleAudio: (() => void) | null = null;
+let settleNative: (() => void) | null = null;
 
-/** 停止上一段音频，避免连续朗读时叠音 */
+/** 停止上一段音频，并结束它对应的 Promise，避免调用方一直等待 */
 function stopAudio() {
-  if (!activeAudio) return;
-  try {
-    activeAudio.pause();
-  } catch {
-    // 忽略暂停失败
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+    } catch {
+      // 忽略暂停失败
+    }
+    activeAudio = null;
   }
-  activeAudio = null;
+  const settle = settleAudio;
+  settleAudio = null;
+  settle?.();
+}
+
+/** 停止浏览器内置语音，并结束它对应的 Promise */
+function stopNative() {
+  const settle = settleNative;
+  settleNative = null;
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch {
+    // 忽略取消失败
+  }
+  settle?.();
+}
+
+/** 新朗读开始前结束上一段播放，避免重叠与悬挂 Promise */
+function stopAll() {
+  stopAudio();
+  stopNative();
 }
 
 function playUrl(url: string): Promise<void> {
-  stopAudio();
+  stopAll();
   return new Promise((resolve, reject) => {
     const audio = new Audio(url);
     activeAudio = audio;
-    audio.onended = () => {
-      if (activeAudio === audio) activeAudio = null;
-      resolve();
+    settleAudio = resolve;
+    const finish = (callback: () => void) => () => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+        settleAudio = null;
+      }
+      callback();
     };
-    audio.onerror = () => {
-      if (activeAudio === audio) activeAudio = null;
-      reject(new Error('音频播放失败'));
-    };
+    audio.onended = finish(resolve);
+    audio.onerror = finish(() => reject(new Error('音频播放失败')));
     const playing = audio.play();
-    if (playing && typeof playing.catch === 'function') playing.catch(reject);
+    if (playing && typeof playing.catch === 'function') {
+      playing.catch(finish(() => reject(new Error('音频播放失败'))));
+    }
   });
 }
 
@@ -269,6 +301,7 @@ async function speakLocal(text: string, variant?: string): Promise<void> {
 function speakNative(text: string, lang: string, voiceUri?: string): Promise<void> {
   if (!('speechSynthesis' in window)) return Promise.reject(new Error('浏览器不支持语音合成'));
   const synth = window.speechSynthesis;
+  stopAll();
   return new Promise((resolve, reject) => {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
@@ -282,9 +315,13 @@ function speakNative(text: string, lang: string, voiceUri?: string): Promise<voi
       utter.voice = picked;
       utter.lang = picked.lang;
     }
-    utter.onend = () => resolve();
-    utter.onerror = (event) => reject(event);
-    synth.cancel();
+    settleNative = resolve;
+    const finish = (callback: () => void) => () => {
+      if (settleNative === resolve) settleNative = null;
+      callback();
+    };
+    utter.onend = finish(resolve);
+    utter.onerror = finish(() => reject(new Error('内置语音播放失败')));
     synth.speak(utter);
   });
 }

@@ -4,6 +4,11 @@ import Service from '../Service.js';
 
 const { key, region } = azureConfig;
 
+/** 缺少密钥时给出明确错误，而不是带着空 Key 请求上游 */
+function ensureKey() {
+  if (!key) throw new Error('未配置 AZURE_SPEECH_KEY 环境变量');
+}
+
 export class AzureService extends Service {
   static token = { exp: 0, value: '' };
 
@@ -11,6 +16,7 @@ export class AzureService extends Service {
 
   /** 获取访问令牌 */
   static async refToken() {
+    ensureKey();
     const response = await fetch(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issuetoken`, {
       method: 'POST',
       headers: { 'Ocp-Apim-Subscription-Key': key },
@@ -56,7 +62,12 @@ export class AzureService extends Service {
    */
   static async tex2Voice(str, spr = '0', isParam = false) {
     const voiceList = await this.getVoiceList();
-    const voice = voiceList.find((item) => String(item.id) === String(spr)) || voiceList[0];
+    // 指定 id 不存在时优先选英文音色，避免默认落到中文发音人
+    const voice =
+      voiceList.find((item) => String(item.id) === String(spr)) ||
+      voiceList.find((item) => /^en-US/i.test(item.lang || '')) ||
+      voiceList.find((item) => /^en/i.test(item.lang || '')) ||
+      voiceList[0];
     const escaped = String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -84,12 +95,14 @@ export class AzureService extends Service {
    * @param {string} lang 语言
    */
   static async voice2Tex(buffer, lang = 'en-US') {
+    ensureKey();
+    const { sampleRate } = parseWav(buffer);
     const url = `https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${encodeURIComponent(lang)}`;
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Ocp-Apim-Subscription-Key': key,
-        'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
+        'Content-Type': `audio/wav; codecs=audio/pcm; samplerate=${sampleRate}`,
         Accept: 'application/json',
       },
       body: buffer,
@@ -100,6 +113,30 @@ export class AzureService extends Service {
     if (result.RecognitionStatus === 'Success') return result.DisplayText;
     throw new Error(result.RecognitionStatus || '语音识别失败');
   }
+}
+
+/** 读取 WAV 头，返回真实采样率并拒绝非 PCM 音频 */
+function parseWav(buffer) {
+  if (
+    buffer.length < 44 ||
+    buffer.toString('ascii', 0, 4) !== 'RIFF' ||
+    buffer.toString('ascii', 8, 12) !== 'WAVE'
+  ) {
+    throw new Error('仅支持 WAV 音频');
+  }
+  let offset = 12;
+  while (offset + 8 <= buffer.length) {
+    const id = buffer.toString('ascii', offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    if (id === 'fmt ') {
+      const audioFormat = buffer.readUInt16LE(offset + 8);
+      const sampleRate = buffer.readUInt32LE(offset + 12);
+      if (audioFormat !== 1) throw new Error('仅支持 PCM 编码的 WAV 音频');
+      return { sampleRate };
+    }
+    offset += 8 + size + (size % 2);
+  }
+  throw new Error('WAV 缺少 fmt 数据块');
 }
 
 export default AzureService;

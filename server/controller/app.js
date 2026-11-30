@@ -8,6 +8,9 @@ export default class AppController extends Controller {
   /** 3n+1 序列 */
   static async test(req, res) {
     const num = Number(req.params.num);
+    if (!Number.isInteger(num) || num < 1) {
+      return super.Throw(res, 'num must be a positive integer');
+    }
     try {
       super.Response(res, AppService.N3(num));
     } catch (error) {

@@ -6,7 +6,9 @@ class AppService extends Service {
   static N3(num) {
     const list = [];
     let current = Number(num);
-    while (Number.isFinite(current)) {
+    // 0 与负数无法收敛到 1，直接返回空序列，避免死循环
+    if (!Number.isInteger(current) || current < 1) return list;
+    while (Number.isFinite(current) && list.length < 1e5) {
       list.push(current);
       if (current === 1) break;
       current = current % 2 === 1 ? 3 * current + 1 : current / 2;
