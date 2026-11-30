@@ -29,6 +29,7 @@
     }
   }
   &.off>span{
-    transform: translateX(1em);
+    /* 轨道左右各 1px 边框，关状态行程为 1em - 2px，避免圆点溢出轨道 */
+    transform: translateX(calc(1em - 2px));
   }
 }
