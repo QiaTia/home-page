@@ -412,23 +412,30 @@ export default function WordTyping() {
     }
   }, [chapters, chapterIndex, wordIndex]);
 
-  /** 切换到相邻单词，清空当前进度；越过章节边界时自动切换章节 */
-  function moveWord(offset: number) {
+  /** 切换到相邻单词，清空当前进度；越过章节边界时自动切换章节，返回切换后的单词 */
+  function moveWord(offset: number): WordItem | undefined {
     if (!chapter) return;
     const nextIndex = wordIndex + offset;
+    let target: WordItem;
     if (nextIndex >= 0 && nextIndex < chapter.length) {
       setWordIndex(nextIndex);
+      target = chapter[nextIndex];
     } else if (chapters.length <= 1) {
       // 只有一章时在章内循环
-      setWordIndex((nextIndex + chapter.length) % chapter.length);
+      const loopIndex = (nextIndex + chapter.length) % chapter.length;
+      setWordIndex(loopIndex);
+      target = chapter[loopIndex];
     } else {
       const targetChapter =
         (chapterIndex + (offset > 0 ? 1 : -1) + chapters.length) % chapters.length;
       setChapterIndex(targetChapter);
-      setWordIndex(offset > 0 ? 0 : chapters[targetChapter].length - 1);
+      const targetWord = offset > 0 ? 0 : chapters[targetChapter].length - 1;
+      setWordIndex(targetWord);
+      target = chapters[targetChapter][targetWord];
     }
     setCursor(0);
     setErrorIndex(null);
+    return target;
   }
 
   /** 重置本轮练习数据 */
@@ -483,8 +490,11 @@ export default function WordTyping() {
         // 正确键入时清除上一次的报错标记，避免红字盖住已输入正确的字母
         setErrorIndex(null);
         window.clearTimeout(errorTimer.current);
-        if (next >= target.length) moveWord(1);
-        else setCursor(next);
+        if (next >= target.length) {
+          // 输完当前单词、自动切到下一个时朗读一次新单词
+          const upcoming = moveWord(1);
+          if (upcoming) speak(upcoming.w);
+        } else setCursor(next);
         return;
       }
 
