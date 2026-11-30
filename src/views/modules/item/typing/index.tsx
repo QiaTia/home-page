@@ -1,5 +1,6 @@
 import classNames from "classnames";
 import { useEffect, useState } from "preact/hooks";
+import { textToSound } from "@/utils/utils";
 import './index.less';
 
 function show() {
@@ -16,6 +17,8 @@ export default function typing () {
     function onKeyDown(e: KeyboardEvent) {
       if(e.key == 'Control') return ;
       if(current.code == e.keyCode){
+        // 输入正确后朗读一次当前字符
+        textToSound(current.str)?.catch(() => {});
         setChar(show());
         setCount(e => ({ ...e, succes: e.succes + 1 }));
       }else{
