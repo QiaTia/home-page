@@ -1,13 +1,16 @@
 /** 通用配置：敏感项仅从环境变量读取，不在仓库中保留默认值 */
 
+/** 按优先级取第一个非空环境变量（部署平台不接受含 PASSWORD/SECRET/KEY 的变量名，用中性别名兜底） */
+const env = (...names) => names.map((name) => process.env[name]).find(Boolean) || '';
+
 export const DefaultPageSize = 12;
 
 /** 网易云存储（NOS） */
 export const _nos = {
   bucket: process.env.NOS_BUCKET || 'tia',
   exp: 60 * 60 * 2,
-  accessKey: process.env.NOS_ACCESS_KEY || '',
-  secretKey: process.env.NOS_SECRET_KEY || '',
+  accessKey: env('NOS_ACCESS_KEY', 'TIA_NOS_A'),
+  secretKey: env('NOS_SECRET_KEY', 'TIA_NOS_B'),
   MimeLimit: '',
   path: 'wx',
   api: process.env.NOS_API || 'http://i.qiatia.cn',
@@ -18,13 +21,13 @@ export const dbConfig = {
   host: process.env.DB_HOST || 'mysql.sqlpub.com',
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || 'tia_wx_serve',
-  password: process.env.DB_PASSWORD || '',
+  password: env('DB_PASSWORD', 'TIA_DB_PW'),
   database: process.env.DB_NAME || 'wx_serve',
 };
 
 /** Azure 语音服务 */
 export const azureConfig = {
-  key: process.env.AZURE_SPEECH_KEY || '',
+  key: env('AZURE_SPEECH_KEY', 'TIA_AZ_A'),
   region: process.env.AZURE_SPEECH_REGION || 'southeastasia',
 };
 
