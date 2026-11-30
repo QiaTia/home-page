@@ -39,6 +39,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 新版本激活后立即接管页面, 配合前端的 controllerchange 自动刷新
+        clientsClaim: true,
+        skipWaiting: true,
         // 预缓存应用外壳, 避免把词库/模拟器等按需资源也塞进首访下载
         globPatterns: [
           'index.html',

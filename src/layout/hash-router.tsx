@@ -28,6 +28,29 @@ export function route(url: string, replace = false) {
   window.dispatchEvent(new Event('hashchange'));
 }
 
+/** 动态分包已被新版本替换时的典型报错 */
+function isChunkLoadError(error: unknown) {
+  const message = String((error as Error)?.message || error);
+  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Loading chunk .* failed/i.test(
+    message
+  );
+}
+
+/** 检测到旧分包 404 时自动刷新一次，让页面拿到新版本入口 */
+function reloadForNewVersion() {
+  const key = 'tia-chunk-reload';
+  try {
+    const last = Number(sessionStorage.getItem(key) || 0);
+    // 10 秒内只自动刷新一次，避免异常循环
+    if (Date.now() - last < 10000) return false;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 interface RouteViewProps {
   config: RouteConfig;
   url: string;
@@ -53,7 +76,9 @@ function RouteView({ config, url, loading }: RouteViewProps) {
       })
       .catch((error: unknown) => {
         console.error(`路由加载失败：${config.path}`, error);
-        if (alive) setFailed(true);
+        if (!alive) return;
+        if (isChunkLoadError(error) && reloadForNewVersion()) return;
+        setFailed(true);
       });
     return () => {
       alive = false;
