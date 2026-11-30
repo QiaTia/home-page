@@ -1,0 +1,25 @@
+.nav-tts-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 8px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  svg {
+    width: 19px;
+    height: 19px;
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: var(--bg-color-hover);
+    color: var(--primary-color);
+  }
+}
