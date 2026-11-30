@@ -1,0 +1,20 @@
+{
+  "name": "tia-main-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "tia-main-api 的 Node.js 版本（由 Deno + Oak 迁移）",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "mysql2": "^3.14.5"
+  }
+}
