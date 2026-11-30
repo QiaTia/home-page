@@ -1,4 +1,4 @@
-import notify from './notify';
+import { speak } from './tts';
 
 interface renderProps {
   oncanplay?: Function,
@@ -65,21 +65,7 @@ export default function audioPlay(config: any): Promise<any> {
 }
 
 function tts(tex: string, lang = 'en-US'): Promise<unknown> {
-  if(!window.speechSynthesis) {
-    notify.error('你的浏览器不支持!');
-    return Promise.reject();
-  }
-  return new Promise((resolve, reject) =>{
-    const utter = new SpeechSynthesisUtterance(tex);
-    utter.lang = lang;
-    utter.onend = resolve;
-    utter.onerror = reject;
-    utter.rate = 1.25;
-    const voices = window.speechSynthesis.getVoices()
-      .filter(t => lang.toLocaleLowerCase() == t.lang.toLocaleLowerCase());
-    if(voices.length) utter.voice = voices[0];
-    window.speechSynthesis.speak(utter);
-  })
+  return speak(tex, lang);
 }
 
 /** 文本转语音 */

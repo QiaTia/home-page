@@ -16,6 +16,7 @@
     "antd": "^6.7.1",
     "axios-fetch-mini": "^1.2.1",
     "classnames": "^2.5.1",
+    "espeak-ng": "1.0.2",
     "preact": "^11.2.0",
     "three": "0.187.0",
     "zxing-wasm": "^3.1.7"

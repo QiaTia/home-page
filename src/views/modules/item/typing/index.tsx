@@ -1,6 +1,7 @@
 import classNames from "classnames";
 import { useEffect, useState } from "preact/hooks";
 import { textToSound } from "@/utils/utils";
+import TtsSetup from "@/components/TtsSetup";
 import './index.less';
 
 function show() {
@@ -44,5 +45,6 @@ export default function typing () {
         <span>{ current.str }</span>
       </div>
       <p style="margin-top: 1em;font-size: 1.2em;color: #9e9e9e;">正确数:{ count.succes } 错误数: { count.error } 正确率:{ rate }% </p>
+      <TtsSetup />
   </div>
 }

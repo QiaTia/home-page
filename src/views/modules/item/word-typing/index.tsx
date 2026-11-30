@@ -1,5 +1,7 @@
 import classNames from 'classnames';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { speak } from '@/utils/tts';
+import TtsSetup from '@/components/TtsSetup';
 import { books, getCachedBook, loadBook, type WordItem } from './books';
 import './index.less';
 
@@ -9,16 +11,6 @@ const WORDS_PER_CHAPTER = 20;
 /** 判断是否为需要参与输入的字符键（字母、空格、连字符、撇号、句点，兼容短语） */
 function isTypingKey(e: KeyboardEvent) {
   return /^[a-zA-Z .'\-]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
-}
-
-/** 朗读单词（美音） */
-function speak(word: string) {
-  if (!('speechSynthesis' in window)) return;
-  const utterance = new SpeechSynthesisUtterance(word);
-  utterance.lang = 'en-US';
-  utterance.rate = 0.9;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
 }
 
 /** 秒数格式化为 mm:ss */
@@ -674,6 +666,8 @@ export default function WordTyping() {
           onClose={() => setPickerOpen(false)}
         />
       )}
+
+      <TtsSetup />
     </div>
   );
 }
