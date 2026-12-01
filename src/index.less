@@ -882,25 +882,6 @@ input:-webkit-autofill {
   .btn:hover {
     filter: drop-shadow(0 0 2em var(--primary-color));
   }
-  &-welcome{
-    max-width: 760px;
-    margin: 0 auto 28px;
-    padding: 0 20px;
-    text-align: center;
-  }
-  &-welcome-en{
-    margin: 0;
-    font-size: 22px;
-    line-height: 1.6;
-    font-weight: 600;
-    color: var(--text-color);
-  }
-  &-welcome-note{
-    margin: 10px 0 0;
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--text-color-grey);
-  }
   &-btn-group{
     margin-bottom: 25vh;
     justify-content: center;
@@ -908,16 +889,73 @@ input:-webkit-autofill {
       margin-left: 16px;
     }
   }
-  @media screen and (max-width: 450px) {
-    &-welcome{
-      margin-bottom: 180px;
-    }
-    &-welcome-en{
-      font-size: 16px;
-    }
-    &-welcome-note{
-      font-size: 12px;
-    }
+}
+/** 首页英文欢迎句：底部浮层，通过 portal 挂到 body，不参与首页布局 */
+.home-welcome-popup{
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1200;
+  width: min(560px, calc(100vw - 32px));
+  padding: 16px 46px 16px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-color);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  animation: home-welcome-in 0.32s ease both;
+}
+.home-welcome-en{
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: var(--text-color);
+}
+.home-welcome-note{
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-color-grey);
+}
+.home-welcome-close{
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-color-grey);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  &:hover{
+    background: var(--bg-color-grey);
+    color: var(--text-color);
+  }
+}
+@keyframes home-welcome-in{
+  from{
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to{
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media screen and (max-width: 450px) {
+  .home-welcome-popup{
+    bottom: 16px;
+    padding: 14px 42px 14px 16px;
+  }
+  .home-welcome-en{
+    font-size: 15px;
+  }
+  .home-welcome-note{
+    font-size: 12px;
   }
 }
 /** Footer */
