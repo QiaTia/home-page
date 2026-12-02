@@ -7,7 +7,8 @@
     background-color: var(--bg-color-grey);
     box-shadow: 0 3px 8px -6px rgba(0, 0, 0, .1);
     border-radius: var(--border-radius);
-    overflow: hidden;
+    /* 用 clip 代替 hidden：保留圆角裁剪，但不会创建滚动容器而吞掉页面滚轮事件 */
+    overflow: clip;
     margin-bottom: 16px;
     text-align: center;
 
