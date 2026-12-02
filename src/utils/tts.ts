@@ -1,5 +1,4 @@
 import notify from './notify';
-import type { SanoTtsInstance } from 'sanotts-web';
 
 /** 朗读方式：系统内置 / 服务端接口 / 浏览器本地离线引擎 */
 export type TtsMode = 'native' | 'api' | 'local';
@@ -22,9 +21,43 @@ const VOICE_KEYS: Record<TtsMode, string> = {
 };
 const MAX_CACHE = 120;
 
+/** SanoTTS 运行时由 /sanotts 下的普通脚本注入，这里只声明用到的接口 */
+interface SanoG2PModule {
+  _snt_g2p_init(): number;
+}
+
+interface SanoFrontend {
+  textToIds(text: string): { ids: number[] };
+}
+
+interface SanoDspVoice {
+  synthesize(ids: number[], options?: { seed?: string }): { pcm: Float32Array; sampleRate: number };
+}
+
+interface SanoVoiceMeta {
+  runtime?: string;
+  front: string;
+  dsp: string;
+  front_bytes?: number;
+  dsp_bytes?: number;
+}
+
+declare global {
+  interface Window {
+    SaanoG2P?: (options?: { locateFile?: (path: string) => string }) => Promise<SanoG2PModule>;
+    SaanoTrellisFrontend?: { createFrontend(options: { module: SanoG2PModule }): SanoFrontend };
+    SaanoNanoDsp?: {
+      createVoice(options: { meta: SanoVoiceMeta; front: Uint8Array; dsp: Uint8Array }): SanoDspVoice;
+    };
+  }
+}
+
 /** SanoTTS 运行时与英文语音，托管在站点 public/sanotts 下 */
 const SANO_BASE = `${import.meta.env.BASE_URL}sanotts/`;
+/** 本地存储里记录的发音人 id；实际语音目录见 SANO_VOICE_DIR */
 const SANO_VOICE = 'heartnano';
+/** sanotts 0.5.7 heart-nano（104k 参数 + DSP 解码器），比旧的 294k nano 模型更自然 */
+const SANO_VOICE_DIR = 'heartnano-dsp';
 
 /** 离线引擎内置的英文音色（SanoTTS，仅保留英文轻量语音） */
 export const LOCAL_VOICES: VoiceOption[] = [
@@ -250,14 +283,57 @@ async function speakApi(text: string, voiceId?: string): Promise<void> {
   return playUrl(url);
 }
 
-let sanoTask: Promise<SanoTtsInstance> | null = null;
+interface SanoEngine {
+  g2p: SanoG2PModule;
+  frontend: SanoFrontend;
+  voices: Map<string, Promise<SanoDspVoice>>;
+}
+
+let sanoTask: Promise<SanoEngine> | null = null;
 const localCache = new Map<string, string>();
 let localQueue: Promise<unknown> = Promise.resolve();
 
-/** 懒加载 SanoTTS 运行时（wasm 从站点自身加载） */
-function loadSano(): Promise<SanoTtsInstance> {
+const scriptTasks = new Map<string, Promise<void>>();
+
+/** 通过 <script> 注入 sanotts 的 UMD 运行时，并等待其全局变量就绪 */
+function loadScript(url: string, globalName: string, expect: 'function' | 'object'): Promise<void> {
+  const cached = scriptTasks.get(url);
+  if (cached) return cached;
+  const task = new Promise<void>((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = url;
+    el.async = true;
+    el.onload = () => {
+      const value = (window as unknown as Record<string, unknown>)[globalName];
+      const ok = expect === 'function' ? typeof value === 'function' : Boolean(value) && typeof value === 'object';
+      if (ok) resolve();
+      else reject(new Error(`加载 ${url} 后未找到 ${globalName}`));
+    };
+    el.onerror = () => reject(new Error(`加载 ${url} 失败`));
+    document.head.appendChild(el);
+  });
+  task.catch(() => scriptTasks.delete(url));
+  scriptTasks.set(url, task);
+  return task;
+}
+
+/** 懒加载 SanoTTS 的 G2P 与语音前端（脚本与 wasm 均从站点自身加载） */
+function loadSanoEngine(): Promise<SanoEngine> {
   if (!sanoTask) {
-    sanoTask = import('sanotts-web').then(({ SanoTTS }) => SanoTTS.load({ assetBase: SANO_BASE }));
+    sanoTask = (async () => {
+      await Promise.all([
+        loadScript(`${SANO_BASE}snt_g2p.js`, 'SaanoG2P', 'function'),
+        loadScript(`${SANO_BASE}trellis_frontend.js`, 'SaanoTrellisFrontend', 'object'),
+        loadScript(`${SANO_BASE}heartnano_dsp.js`, 'SaanoNanoDsp', 'object'),
+      ]);
+      const factory = window.SaanoG2P;
+      const trellis = window.SaanoTrellisFrontend;
+      if (!factory || !trellis) throw new Error('离线语音运行时未就绪');
+      const g2p = await factory({ locateFile: (path) => `${SANO_BASE}${path}` });
+      const rc = g2p._snt_g2p_init();
+      if (rc !== 0) throw new Error(`离线语音初始化失败：${rc}`);
+      return { g2p, frontend: trellis.createFrontend({ module: g2p }), voices: new Map() };
+    })();
     sanoTask.catch(() => {
       sanoTask = null;
     });
@@ -265,10 +341,42 @@ function loadSano(): Promise<SanoTtsInstance> {
   return sanoTask;
 }
 
+/** 下载并缓存语音权重（int8 前端 + DSP 解码器） */
+function loadSanoVoice(engine: SanoEngine, dir: string): Promise<SanoDspVoice> {
+  const cached = engine.voices.get(dir);
+  if (cached) return cached;
+  const task = (async () => {
+    const base = `${SANO_BASE}voices/${dir}/`;
+    const metaResponse = await fetch(`${base}meta.json`);
+    if (!metaResponse.ok) throw new Error('离线语音包下载失败');
+    const meta = (await metaResponse.json()) as SanoVoiceMeta;
+    const [frontResponse, dspResponse] = await Promise.all([
+      fetch(`${base}${meta.front}`),
+      fetch(`${base}${meta.dsp}`),
+    ]);
+    if (!frontResponse.ok || !dspResponse.ok) throw new Error('离线语音包下载失败');
+    const [front, dsp] = await Promise.all([
+      frontResponse.arrayBuffer().then((buffer) => new Uint8Array(buffer)),
+      dspResponse.arrayBuffer().then((buffer) => new Uint8Array(buffer)),
+    ]);
+    if (
+      (meta.front_bytes !== undefined && front.byteLength !== meta.front_bytes) ||
+      (meta.dsp_bytes !== undefined && dsp.byteLength !== meta.dsp_bytes)
+    ) {
+      throw new Error('离线语音包不完整');
+    }
+    if (!window.SaanoNanoDsp) throw new Error('离线语音运行时未就绪');
+    return window.SaanoNanoDsp.createVoice({ meta, front, dsp });
+  })();
+  task.catch(() => engine.voices.delete(dir));
+  engine.voices.set(dir, task);
+  return task;
+}
+
 /** 预下载离线语音引擎与英文语音（用户选择“本地语音”时调用） */
 export async function warmupLocalTts(): Promise<void> {
-  const tts = await loadSano();
-  await tts.loadVoice(SANO_VOICE, { voiceBase: SANO_BASE });
+  const engine = await loadSanoEngine();
+  await loadSanoVoice(engine, SANO_VOICE_DIR);
 }
 
 /** Float32 PCM 转 16-bit WAV，复用现有 <audio> 播放与缓存逻辑 */
@@ -299,21 +407,22 @@ function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
   return buffer;
 }
 
-async function synthesizeLocal(text: string, voice: string): Promise<string> {
-  const tts = await loadSano();
-  const result = await tts.synthesize(text, { voice, voiceBase: SANO_BASE });
-  const wav = encodeWav(result.samples, result.sampleRate);
+async function synthesizeLocal(text: string): Promise<string> {
+  const engine = await loadSanoEngine();
+  const voice = await loadSanoVoice(engine, SANO_VOICE_DIR);
+  const { ids } = engine.frontend.textToIds(text);
+  const result = voice.synthesize(ids);
+  const wav = encodeWav(result.pcm, result.sampleRate);
   return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
 }
 
-async function speakLocal(text: string, variant?: string): Promise<void> {
-  const voice = variant || getSavedVoice('local') || SANO_VOICE;
-  const key = `${voice}|${text}`;
+async function speakLocal(text: string): Promise<void> {
+  const key = `${SANO_VOICE}|${text}`;
   const cached = localCache.get(key);
   if (cached) return playUrl(cached);
   if (!sanoTask) notify.info('正在加载离线语音（约 1MB），请稍候…', '离线语音', 4000);
   // 多个请求同时合成会重复占用内存，这里串行执行
-  const task = localQueue.then(() => synthesizeLocal(text, voice));
+  const task = localQueue.then(() => synthesizeLocal(text));
   localQueue = task.catch(() => {});
   const url = await task;
   remember(localCache, key, url);
@@ -373,6 +482,6 @@ export async function speak(text: string, lang = 'en-US'): Promise<void> {
 /** 试听：不写入设置，按传入的方式与音色朗读 */
 export async function previewTts(text: string, mode: TtsMode, voiceId: string): Promise<void> {
   if (mode === 'native') return speakNative(text, 'en-US', voiceId);
-  if (mode === 'local') return speakLocal(text, voiceId);
+  if (mode === 'local') return speakLocal(text);
   return speakApi(text, voiceId);
 }
