@@ -40,7 +40,9 @@
 
         font-size: 14px;
         padding-bottom: .4em;
+        /* 保留三行截断；clip 不会创建滚动容器，滚轮事件可继续冒泡到页面 */
         overflow: hidden;
+        overflow: clip;
         text-overflow: clip;
         display: -webkit-box;
         -webkit-line-clamp: 3;
