@@ -600,9 +600,20 @@ export default function WordTyping() {
                   <i style={{ width: `${progress}%` }} />
                 </div>
 
-                {!started && (
-                  <div class="wt-mask" onClick={() => setStarted(true)}>
-                    按任意键继续
+                {(!started || paused) && (
+                  <div
+                    class="wt-mask"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      if (!started) setStarted(true);
+                      setPaused(false);
+                    }}
+                  >
+                    <div class="wt-mask-card">
+                      <strong>{started ? '已暂停' : '按任意键继续'}</strong>
+                      <span>{started ? '点击继续练习' : '开始计时并统计正确率'}</span>
+                    </div>
                   </div>
                 )}
               </section>

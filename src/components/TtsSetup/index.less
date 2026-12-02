@@ -129,7 +129,7 @@
   strong {
     font-size: 13px;
     font-weight: 500;
-    word-break: break-all;
+    word-break: break-word;
   }
 
   span {
@@ -187,5 +187,35 @@
   &:disabled {
     opacity: 0.6;
     cursor: progress;
+  }
+}
+
+@media (max-width: 480px) {
+  .tts-panel {
+    padding: 18px 16px 14px;
+    border-radius: 16px;
+  }
+
+  .tts-modes {
+    gap: 6px;
+  }
+
+  .tts-mode {
+    padding: 8px 10px;
+
+    span {
+      font-size: 10px;
+    }
+  }
+
+  .tts-voices {
+    max-height: 300px;
+  }
+
+  /* 窄屏下发音人名称与说明改为上下排列，避免长名称被逐字换行 */
+  .tts-voice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 }

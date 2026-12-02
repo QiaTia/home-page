@@ -346,23 +346,44 @@
 
 .wt-mask {
   position: absolute;
-  inset: 6px;
+  inset: 0;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: rgba(247, 246, 252, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  font-size: 14px;
-  color: #6d6d80;
+  border-radius: 14px;
+  background: rgba(247, 246, 252, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
 }
 
+.wt-mask-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 200px;
+  padding: 18px 26px;
+  border-radius: 14px;
+  background: var(--wt-card);
+  box-shadow: 0 14px 36px rgba(40, 40, 80, 0.18);
+  text-align: center;
+
+  strong {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--wt-text);
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--wt-muted);
+  }
+}
+
 :root[theme='dark'] .wt-mask {
-  background: rgba(35, 35, 41, 0.4);
-  color: #b9b9c9;
+  background: rgba(35, 35, 41, 0.45);
 }
 
 .wt-stats {
@@ -427,6 +448,27 @@
   .wt-topbar {
     flex-wrap: wrap;
     gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .wt-chapter {
+    font-size: 15px;
+  }
+
+  .wt-accent {
+    padding-left: 8px;
+    font-size: 12px;
+  }
+
+  .wt-actions {
+    gap: 8px;
+  }
+
+  .wt-btn {
+    min-width: 70px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
   .wt-stage {
@@ -465,12 +507,57 @@
     min-height: 220px;
   }
 
+  .wt-word {
+    gap: 4px;
+    letter-spacing: 0;
+    font-size: clamp(32px, 9vw, 46px);
+  }
+
+  .wt-phonetic {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+
+  .wt-trans {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+
+  .wt-tools {
+    gap: 22px;
+    margin-top: 12px;
+  }
+
+  .wt-progress {
+    width: 180px;
+    margin-top: 14px;
+  }
+
+  .wt-mask-card {
+    min-width: 180px;
+    padding: 16px 20px;
+  }
+
   .wt-stats {
     padding: 14px 4px;
   }
 
   .wt-stat strong {
     font-size: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .wt-stats {
+    padding: 12px 2px;
+  }
+
+  .wt-stat strong {
+    font-size: 16px;
+  }
+
+  .wt-stat span {
+    font-size: 11px;
   }
 }
 
