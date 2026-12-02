@@ -1,5 +1,5 @@
 import notify from './notify';
-import espeakWasmUrl from 'espeak-ng/dist/espeak-ng.wasm?url';
+import type { SanoTtsInstance } from 'sanotts-web';
 
 /** 朗读方式：系统内置 / 服务端接口 / 浏览器本地离线引擎 */
 export type TtsMode = 'native' | 'api' | 'local';
@@ -22,11 +22,13 @@ const VOICE_KEYS: Record<TtsMode, string> = {
 };
 const MAX_CACHE = 120;
 
-/** 离线引擎内置的英文音色变体 */
+/** SanoTTS 运行时与英文语音，托管在站点 public/sanotts 下 */
+const SANO_BASE = `${import.meta.env.BASE_URL}sanotts/`;
+const SANO_VOICE = 'heartnano';
+
+/** 离线引擎内置的英文音色（SanoTTS，仅保留英文轻量语音） */
 export const LOCAL_VOICES: VoiceOption[] = [
-  { id: 'en-us', name: '美音 · 标准' },
-  { id: 'en-us+m3', name: '美音 · 男声' },
-  { id: 'en-us+f3', name: '美音 · 女声' },
+  { id: SANO_VOICE, name: 'SanoTTS · 美音（轻量）' },
 ];
 
 function readStorage(key: string) {
@@ -248,48 +250,68 @@ async function speakApi(text: string, voiceId?: string): Promise<void> {
   return playUrl(url);
 }
 
-let wasmTask: Promise<ArrayBuffer> | null = null;
+let sanoTask: Promise<SanoTtsInstance> | null = null;
 const localCache = new Map<string, string>();
 let localQueue: Promise<unknown> = Promise.resolve();
 
-function loadWasm() {
-  if (!wasmTask) {
-    wasmTask = fetch(espeakWasmUrl).then((response) => {
-      if (!response.ok) throw new Error('离线语音包下载失败');
-      return response.arrayBuffer();
-    });
-    wasmTask.catch(() => {
-      wasmTask = null;
+/** 懒加载 SanoTTS 运行时（wasm 从站点自身加载） */
+function loadSano(): Promise<SanoTtsInstance> {
+  if (!sanoTask) {
+    sanoTask = import('sanotts-web').then(({ SanoTTS }) => SanoTTS.load({ assetBase: SANO_BASE }));
+    sanoTask.catch(() => {
+      sanoTask = null;
     });
   }
-  return wasmTask;
+  return sanoTask;
 }
 
-/** 预下载离线语音引擎（用户选择“本地语音”时调用） */
+/** 预下载离线语音引擎与英文语音（用户选择“本地语音”时调用） */
 export async function warmupLocalTts(): Promise<void> {
-  await Promise.all([loadWasm(), import('espeak-ng')]);
+  const tts = await loadSano();
+  await tts.loadVoice(SANO_VOICE, { voiceBase: SANO_BASE });
 }
 
-async function synthesizeLocal(text: string, variant: string): Promise<string> {
-  const [{ default: ESpeakNg }, wasmBinary] = await Promise.all([import('espeak-ng'), loadWasm()]);
-  const module = await ESpeakNg({
-    arguments: ['-v', variant || 'en-us', '-s', '150', '-w', '/out.wav', text],
-    wasmBinary,
-    locateFile: () => espeakWasmUrl,
-    print: () => {},
-    printErr: () => {},
-  });
-  const wav = module.FS.readFile('/out.wav');
-  // 复制一份，避免 Blob 持有 wasm 堆内存
-  return URL.createObjectURL(new Blob([new Uint8Array(wav)], { type: 'audio/wav' }));
+/** Float32 PCM 转 16-bit WAV，复用现有 <audio> 播放与缓存逻辑 */
+function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeText = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeText(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeText(8, 'WAVE');
+  writeText(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeText(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1, offset += 2) {
+    const sample = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+  return buffer;
+}
+
+async function synthesizeLocal(text: string, voice: string): Promise<string> {
+  const tts = await loadSano();
+  const result = await tts.synthesize(text, { voice, voiceBase: SANO_BASE });
+  const wav = encodeWav(result.samples, result.sampleRate);
+  return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
 }
 
 async function speakLocal(text: string, variant?: string): Promise<void> {
-  const voice = variant || getSavedVoice('local') || 'en-us';
+  const voice = variant || getSavedVoice('local') || SANO_VOICE;
   const key = `${voice}|${text}`;
   const cached = localCache.get(key);
   if (cached) return playUrl(cached);
-  if (!wasmTask) notify.info('正在下载离线语音包（约 18MB），请稍候…', '离线语音', 4000);
+  if (!sanoTask) notify.info('正在加载离线语音（约 1MB），请稍候…', '离线语音', 4000);
   // 多个请求同时合成会重复占用内存，这里串行执行
   const task = localQueue.then(() => synthesizeLocal(text, voice));
   localQueue = task.catch(() => {});

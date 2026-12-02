@@ -26,7 +26,7 @@ interface DialogProps {
 const MODES: Array<{ value: TtsMode; label: string; desc: string }> = [
   { value: 'native', label: '系统语音', desc: '浏览器内置，离线可用' },
   { value: 'api', label: '在线语音', desc: '音质更好，需要联网' },
-  { value: 'local', label: '离线语音', desc: '首次约 18MB，之后离线' },
+  { value: 'local', label: '离线语音', desc: '首次约 1MB，之后离线' },
 ];
 
 /** 朗读设置弹窗：合成方式 + 发音人 + 试听 */
@@ -159,7 +159,7 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
         </div>
 
         {mode === 'local' && (
-          <p class="tts-tip">首次使用离线语音需下载约 18MB 语音包，之后断网也能朗读。</p>
+          <p class="tts-tip">首次使用离线语音需加载约 1MB 语音包，之后断网也能朗读。</p>
         )}
 
         <footer class="tts-foot">

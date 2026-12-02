@@ -57,6 +57,18 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
+            // SanoTTS 运行时与语音权重: 首次加载后长期缓存
+            urlPattern: ({ url }) => url.pathname.includes('/sanotts/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qiatia-sanotts',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
             // 其余带 hash 的资源首次访问后缓存, 回访直接命中
             urlPattern: ({ url }) => url.pathname.includes('/assets/'),
             handler: 'CacheFirst',

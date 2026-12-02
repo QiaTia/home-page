@@ -26,12 +26,12 @@ importers:
       classnames:
         specifier: ^2.5.1
         version: 2.5.1
-      espeak-ng:
-        specifier: 1.0.2
-        version: 1.0.2
       preact:
         specifier: ^11.2.0
         version: 11.2.0
+      sanotts-web:
+        specifier: 0.3.0
+        version: 0.3.0
       three:
         specifier: 0.187.0
         version: 0.187.0
@@ -1754,9 +1754,6 @@ packages:
     resolution: {integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==}
     engines: {node: '>=6'}
 
-  espeak-ng@1.0.2:
-    resolution: {integrity: sha512-Xe4YC7d/+O06zYpsqrJ3LpbETdL/IO8JrnAmWcQEMoRFmMLWU+2y2HnpEkOCnqZfb40MBDVyP4ppfusKdWbPcQ==}
-
   estree-walker@2.0.2:
     resolution: {integrity: sha512-Rfkk/Mp/DL7JVje3u18FxFujQlTNR2q6QfMSMB7AvCBx91NGj/ba3kCfza0f6dVDbw7YlRf/nDrn7pQrCCyQ/w==}
 
@@ -2359,6 +2356,10 @@ packages:
 
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+
+  sanotts-web@0.3.0:
+    resolution: {integrity: sha512-1npJ+nptbU4+byTFLIRy81XsvSKVDj1FOGHiyCjeO2PM+/Y3mIKb1FheYjenfyrNqQ6uuN36ODBCFfFzHvmBtA==}
+    engines: {node: '>=18'}
 
   sax@1.6.1:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
@@ -4632,8 +4633,6 @@ snapshots:
 
   escalade@3.2.0: {}
 
-  espeak-ng@1.0.2: {}
-
   estree-walker@2.0.2: {}
 
   esutils@2.0.3: {}
@@ -5260,6 +5259,8 @@ snapshots:
 
   safer-buffer@2.1.2:
     optional: true
+
+  sanotts-web@0.3.0: {}
 
   sax@1.6.1:
     optional: true
