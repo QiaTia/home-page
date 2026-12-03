@@ -7,6 +7,7 @@ import MyWorker from './worker?worker';
 import Input from '@/components/Input';
 import './base64.less';
 import { downFile, copy2Clipboard } from '@/utils/utils';
+import { useI18n } from '@/i18n';
 import tiaBus, { type defaultBusEvent } from '@/store/bus';
 
 const worker = new MyWorker();
@@ -23,13 +24,14 @@ enum WorkerEvent {
 }
 
 export default () => {
+  const { t } = useI18n();
   const [ defaultValue, setValue ] = useState<string>('')
   const [ loading, setLoad ] = useState(false)
   /** 复制到粘贴板 */
   const handleCopy = () => {
     copy2Clipboard(defaultValue)
-      .then(() => notify.success("已复制内容到剪辑版!"))
-      .catch(() => notify.error('复制失败, 请手动复制!'));
+      .then(() => notify.success(t('common.copied')))
+      .catch(() => notify.error(t('common.copyFail')));
   }
   /** 输入内容 */
   const handleInput = (e: Event) => {
@@ -61,7 +63,7 @@ export default () => {
       setLoad(false);
       if(error) {
         console.log(error);
-        notify.error(typeof error == 'string' ? error : `解析失败, 请检查输入的内容!`)
+        notify.error(typeof error == 'string' ? error : t('b64.parseFail'))
         return error;
       }
       console.log(ev.data);
@@ -88,22 +90,22 @@ export default () => {
   }, []);
 
   return <div className="container flex-algin flex-column" style={{ padding: "60px 0" }}>
-    <Spin spinning={ loading } tip="Loading...">
+    <Spin spinning={ loading } tip={t('common.loading')}>
       <Dragger onFile={onFile} style={{ padding: "0 20px" }} />
     </Spin>
-    <Spin spinning={ loading } tip="Loading...">
+    <Spin spinning={ loading } tip={t('common.loading')}>
       <div className="base64-wrap">
         <Input.TextArea className="textarea"
           onInput={ handleInput } value={defaultValue}
-          placeholder="Input base64 code to string"
+          placeholder={t('b64.placeholder')}
           rows={ 10 }
           autoSize={{ minRows: 4, maxRows: 10 }}
         />
         <div className="base64-footer">
-          <Button onClick = { handleCopy }>Copy Content</Button>
-          <Button onClick = { () => handleTo(defaultValue) }>To Base64</Button>
-          <Button onClick = { () => handleTo(defaultValue, WorkerEvent.atob) }>To String</Button>
-          <Button onClick = { () => handleTo(defaultValue, WorkerEvent.btof) }>To File</Button>
+          <Button onClick = { handleCopy }>{t('common.copyContent')}</Button>
+          <Button onClick = { () => handleTo(defaultValue) }>{t('b64.toBase64')}</Button>
+          <Button onClick = { () => handleTo(defaultValue, WorkerEvent.atob) }>{t('b64.toStr')}</Button>
+          <Button onClick = { () => handleTo(defaultValue, WorkerEvent.btof) }>{t('b64.toFile')}</Button>
         </div>     
       </div>
     </Spin>

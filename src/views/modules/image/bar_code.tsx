@@ -8,6 +8,7 @@ import './tiny.less';
 import { writeBarcode, type WriterOptions, readBarcodes, type ReaderOptions  } from "zxing-wasm";
 import notify from "@/utils/notify";
 import { copy2Clipboard } from "@/utils/utils";
+import { useI18n } from "@/i18n";
 // import { addScript } from "@/utils/utils";
 
 const writerOptions: WriterOptions = {
@@ -23,6 +24,7 @@ const readerOptions: ReaderOptions = {
 // zxing-wasm 3.x 默认按自身版本从 CDN 拉取 wasm，无需手动覆盖 locateFile
 
 function barCode() {
+  const { t } = useI18n();
   const [ defaultValue, setValue ] = useState<string>('')
   const [ loading, setLoad ] = useState(false);
   const [imgUrl, setImgUrl] = useState<string>('');
@@ -34,14 +36,14 @@ function barCode() {
   function onFile(files: FileList | File[]) {
     /**  */
     const file = files[0];
-    if(!file.type.includes('image')) return notify.error('请拖拽图片文件上传!', void 0, 0);
+    if(!file.type.includes('image')) return notify.error(t('common.imageRequired'), void 0, 0);
     setLoad(true);
     readBarcodes(file, readerOptions)
       .then((result) => {
         if (result.length > 0) {
           setValue(result[0].text);
         } else {
-          notify.error("No barcode found!");
+          notify.error(t('barcode.noBarcode'));
         }
       })
       .finally(() => {
@@ -51,16 +53,16 @@ function barCode() {
   /** 复制 */
   function handleCopy() {
     if (!defaultValue) {
-      notify.error("请输入内容!");
+      notify.error(t('common.inputRequired'));
       return;
     }
     copy2Clipboard(defaultValue)
-      .then(() => notify.success("复制成功!"));
+      .then(() => notify.success(t('common.copySuccess')));
   }
 
   async function handle2Image() {
     if (!defaultValue) {
-      notify.error("请输入内容!");
+      notify.error(t('common.inputRequired'));
       return;
     }
     setLoad(true);
@@ -69,7 +71,7 @@ function barCode() {
       // 用 URL 编码而非 btoa，避免 SVG 含非 Latin-1 字符时抛异常
       setImgUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(writeOutput.svg)}`);
     } catch {
-      notify.error("生成二维码失败!");
+      notify.error(t('barcode.generateFail'));
     } finally {
       setLoad(false);
     }
@@ -88,16 +90,16 @@ function barCode() {
       tiaBus.unsubscribe(onPate);
     }
   }, []);
-  return (<Spin spinning={loading} tip="Loading...">
+  return (<Spin spinning={loading} tip={t('common.loading')}>
     <div className="container flex-column" style={{ gap: 20, padding: "60px 0" }}>
-      <Dragger accept="image/*" label="Click or drag file to this area to." onFile={onFile} style={{ padding: "0 20px" }} />
+      <Dragger accept="image/*" label={t('barcode.dragLabel')} onFile={onFile} style={{ padding: "0 20px" }} />
       <div className="flex-algin flex-layout" style={{ gap: 24 }}>
         <Spin spinning={false}>
           <div className="base64-wrap">
             <Input.TextArea className="textarea"
               onInput={ handleInput }
               value={defaultValue}
-              placeholder="Input QC code content!"
+              placeholder={t('barcode.placeholder')}
               rows={ 10 }
               autoSize={{ minRows: 4, maxRows: 10 }}
             />   
@@ -108,8 +110,8 @@ function barCode() {
         </div> : null}
       </div>
       <div className="flex-center" style={{ gap: 8 }}>
-        <Button onClick = { handleCopy }>Copy Content</Button>
-        <Button onClick={ handle2Image }>String To QC Image</Button>
+        <Button onClick = { handleCopy }>{t('common.copyContent')}</Button>
+        <Button onClick={ handle2Image }>{t('barcode.toImage')}</Button>
       </div>    
     </div>
   </Spin>)

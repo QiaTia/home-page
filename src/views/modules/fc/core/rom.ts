@@ -8,6 +8,8 @@
 //    ROM 二进制仅在用户选中某个游戏时才按需 fetch，并缓存进 IndexedDB。
 // ============================================================================
 
+import { t } from "@/i18n";
+
 // JSNES 3.0 实际实现的 Mapper（与 vendor 核心保持一致）
 export const SUPPORTED_MAPPERS = {
   0: "NROM", 1: "MMC1", 2: "UNROM", 3: "CNROM", 4: "MMC3", 5: "MMC5",
@@ -26,14 +28,14 @@ const RAM_SHIFT = (v) => (v === 0 ? 0 : 64 << v); // NES 2.0 RAM 大小编码
  */
 export function parseHeader(b) {
   if (!b || b.length < 16 || b[0] !== 0x4e || b[1] !== 0x45 || b[2] !== 0x53 || b[3] !== 0x1a) {
-    return { valid: false, error: "不是有效的 NES ROM（缺少 NES\\x1a 魔数）" };
+    return { valid: false, error: t("fc.invalidRom") };
   }
   const h = b.subarray(0, 16);
   const nes2 = (h[7] & 0x0c) === 0x08;
   const trainer = !!(h[6] & 4);
   const battery = !!(h[6] & 2);
   const fourScreen = !!(h[6] & 8);
-  const mirroring = fourScreen ? "四屏" : h[6] & 1 ? "垂直" : "水平";
+  const mirroring = fourScreen ? t("fc.mirrorFour") : h[6] & 1 ? t("fc.mirrorVertical") : t("fc.mirrorHorizontal");
 
   let mapper, submapper = 0, prgSize, chrSize, prgRam = 0, nvRam = 0, chrRam = 0, timing = 0, consoleType = 0;
 
@@ -64,13 +66,13 @@ export function parseHeader(b) {
     if (battery) nvRam = 8192; // iNES 1.0 惯例：电池 SRAM 8KB
   }
 
-  const region = ["NTSC", "PAL", "多区域", "Dendy"][timing];
+  const region = ["NTSC", "PAL", t("fc.regionMulti"), "Dendy"][timing];
   const expected = 16 + (trainer ? 512 : 0) + prgSize + chrSize;
   return {
     valid: true, nes2, mapper, submapper, prgSize, chrSize, prgRam, nvRam, chrRam,
     mirroring, battery, trainer, region, consoleType,
     supported: mapper in SUPPORTED_MAPPERS,
-    mapperName: SUPPORTED_MAPPERS[mapper] || `未知 Mapper ${mapper}`,
+    mapperName: SUPPORTED_MAPPERS[mapper] || t("fc.unknownMapper", { mapper }),
     sizeMismatch: b.length < expected,
     headerBytes: Array.from(h),
   };

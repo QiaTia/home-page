@@ -3,6 +3,7 @@ import { route } from '@/layout/hash-router';
 import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import notify from '@/utils/notify';
+import { useI18n } from '@/i18n';
 import './index.less';
 
 /** 初始经纬度与视场角 */
@@ -26,6 +27,7 @@ const Q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 export default function () {
+  const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement>(null);
   const vrBtnWrapRef = useRef<HTMLDivElement>(null);
   /** 陀螺仪开关与启用函数解耦, 避免闭包引用过期状态 */
@@ -71,7 +73,7 @@ export default function () {
       undefined,
       () => {
         setLoading(false);
-        notify({ title: '全景图加载失败', icon: 'error' });
+        notify({ title: t('pano.loadFail'), icon: 'error' });
       }
     );
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -176,15 +178,15 @@ export default function () {
         try {
           const res = await DOE.requestPermission();
           if (res !== 'granted') {
-            notify({ title: '未授予陀螺仪权限', icon: 'warn' });
+            notify({ title: t('pano.gyroDenied'), icon: 'warn' });
             return;
           }
         } catch {
-          notify({ title: '陀螺仪权限申请失败', icon: 'error' });
+          notify({ title: t('pano.gyroFail'), icon: 'error' });
           return;
         }
       } else if (!DOE) {
-        notify({ title: '当前设备不支持陀螺仪', icon: 'warn' });
+        notify({ title: t('pano.noGyro'), icon: 'warn' });
         return;
       }
       gyroRef.current = true;
@@ -268,24 +270,24 @@ export default function () {
       <div className="pano-stage" />
 
       <div className="pano-title">
-        <span className="pano-title-text">全景 · Panorama</span>
-        <span className="pano-title-sub">拖拽环视 · 滚轮缩放 · 支持陀螺仪 / VR</span>
+        <span className="pano-title-text">{t('pano.title')}</span>
+        <span className="pano-title-sub">{t('pano.subtitle')}</span>
       </div>
 
       <button className="pano-back" onClick={() => route('/webitem')}>
-        返回
+        {t('pano.back')}
       </button>
 
       <div className="pano-toolbar">
         <div className="pano-vr-btn" ref={vrBtnWrapRef} />
         <button className={`pano-btn ${gyroOn ? 'active' : ''}`} onClick={() => gyroBtnRef.current?.()}>
-          陀螺仪
+          {t('pano.gyro')}
         </button>
         <button className="pano-btn" onClick={resetView}>
-          重置视角
+          {t('pano.reset')}
         </button>
         <div className="pano-fov">
-          <span className="pano-fov-label">画面视角 {hFov}°</span>
+          <span className="pano-fov-label">{t('pano.fov', { deg: hFov })}</span>
           <input
             type="range"
             min={90}
@@ -300,7 +302,7 @@ export default function () {
       {loading && (
         <div className="pano-loading">
           <div className="pano-loading-spin" />
-          <span>全景图加载中…</span>
+          <span>{t('pano.loading')}</span>
         </div>
       )}
     </div>

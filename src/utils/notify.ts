@@ -1,4 +1,5 @@
 import * as Icons from './icon';
+import { t } from '@/i18n';
 
 type IconEmum = keyof typeof Icons;
 
@@ -50,14 +51,14 @@ class Notify {
     this._REJECTCB = [];
     if(!isHave($dom, document.body.childNodes)) document.body.appendChild($dom);
   }
-  create({ title = "提示", content = '', icon, duration = 4500, actions }: Partial<NotifyOption>) {
+  create({ title = t('notify.title'), content = '', icon, duration = 4500, actions }: Partial<NotifyOption>) {
     const NotifyDom = document.createElement("div");
     NotifyDom.className = `${prefixCls}-wrap ${icon || ''}`;
     // <div class="notify-wrap ${icon}">
     const iconEl = icon ? `<i class="icon">${Icons[icon]}</i>` : '';
     const NotifyBtn = actions ? `<div class="${prefixCls}-actions">${ actions.map((item, i) => {
       if(item?.onClick) (i ? this._REJECTCB : this._CB).push(item.onClick);
-      return `<button class="${prefixCls}-actions-btn">${escapeHtml(item?.name || ['确认', '取消'][i] || '')}</button>`;
+      return `<button class="${prefixCls}-actions-btn">${escapeHtml(item?.name || [t('notify.confirm'), t('notify.cancel')][i] || '')}</button>`;
     }).join('') }</div>` : '';
     NotifyDom.innerHTML = `${iconEl}<div class="${prefixCls}-content"><h3 class="${prefixCls}-title">${escapeHtml(title)}</h3><div class="${prefixCls}-msg">${escapeHtml(content)}</div>${NotifyBtn}</div><button class="${prefixCls}-btn">${Icons['error']}</button><div class="${prefixCls}-progress-bar"></div>`
     this.$.append(NotifyDom);

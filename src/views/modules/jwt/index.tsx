@@ -6,6 +6,7 @@ import Input from '@/components/Input';
 import './jwt.less';
 import tiaBus, { type defaultBusEvent } from '@/store/bus';
 import { copy2Clipboard } from '@/utils/utils';
+import { useI18n } from '@/i18n';
 
 const decoder = new TextDecoder()
 
@@ -18,6 +19,7 @@ function escapeHtml(value: string) {
 }
 
 export default () => {
+  const { t } = useI18n();
   const [ defaultValue, setValue ] = useState<string>(''),
     [preStr, setPreStr] = useState(''),
     [decoded, setDecoded] = useState(''),
@@ -25,14 +27,14 @@ export default () => {
   /** 复制到粘贴板 */
   const handleCopy = async () => {
     if (!decoded) {
-      notify.error('暂无内容可复制!');
+      notify.error(t('jwt.noContent'));
       return;
     }
     try {
       await copy2Clipboard(decoded);
-      notify.success("已复制内容到剪辑版!")
+      notify.success(t('common.copied'))
     } catch {
-      notify.error(`复制失败, 请手动复制!`)
+      notify.error(t('common.copyFail'))
     }
   }
   /** 输入内容 */
@@ -42,7 +44,7 @@ export default () => {
   /** 处理数据 */
   const handleTo = () => {
     if (defaultValue == '') {
-      notify.error('请输入内容!');
+      notify.error(t('common.inputRequired'));
       return;
     }
     setLoad(true);
@@ -51,7 +53,7 @@ export default () => {
       const str = nextParse(list[1] ?? list[0]);
       setDecoded(str);
     } catch {
-      notify.error('解析失败, 请检查 JWT 内容!');
+      notify.error(t('jwt.parseFail'));
     } finally {
       setLoad(false);
     }
@@ -114,17 +116,17 @@ export default () => {
   }, [])
 
   return <div className="container flex-algin flex-column" style={{ padding: "60px 0" }}>
-    <Spin spinning={ loading } tip="Loading...">
+    <Spin spinning={ loading } tip={t('common.loading')}>
       <div className="base64-wrap">
         <Input.TextArea className="textarea"
           onInput={ handleInput } value={defaultValue}
-          placeholder="Input JWT string code!"
+          placeholder={t('jwt.placeholder')}
           rows={ 10 }
           autoSize={{ minRows: 4, maxRows: 10 }}
         />
         <div className="base64-footer">
-          <Button onClick = { () => handleTo() }>Parse</Button>
-          <Button disabled={!preStr} onClick = { handleCopy }>Copy Content</Button>
+          <Button onClick = { () => handleTo() }>{t('jwt.parse')}</Button>
+          <Button disabled={!preStr} onClick = { handleCopy }>{t('common.copyContent')}</Button>
         </div>
         { preStr && <pre class="json-wrap" dangerouslySetInnerHTML={{ __html: preStr }}></pre> }
       </div>

@@ -1,5 +1,6 @@
 import notify from "@/utils/notify";
 import { useEffect, useState } from "preact/hooks";
+import { useI18n, t } from "@/i18n";
 import "./style/countdown.less";
 
 interface modalParams {
@@ -27,7 +28,7 @@ const NumBlock = ({ num = 0 }) => {
 };
 
 const ModalBlock = ({ unit, num }: modalParams) => {
-  if (num > 99) return <p>Error, Num max is 99!</p>;
+  if (num > 99) return <p>{t('countdown.max')}</p>;
   const i: number = ~~(num / 10);
   const j: number = num % 10;
   return (
@@ -42,14 +43,14 @@ const ModalBlock = ({ unit, num }: modalParams) => {
 };
 
 const TimeModal = ({ time: { day, hours, minutes, seconds } }: timeParams) => {
-  // const [ day, hours, minutes, seconds ] = [ , time.getHours(), time.getMinutes() ,time.getSeconds()]
+  const { t } = useI18n();
   const list = [
-    { name: "时", value: hours },
-    { name: "分", value: minutes },
-    { name: "秒", value: seconds },
+    { name: t('countdown.hour'), value: hours },
+    { name: t('countdown.minute'), value: minutes },
+    { name: t('countdown.second'), value: seconds },
   ];
   if (day == 0 && hours == 0) list.shift();
-  if (day > 0) list.unshift({ name: "日", value: day });
+  if (day > 0) list.unshift({ name: t('countdown.day'), value: day });
 
   return (
     <>
@@ -100,7 +101,7 @@ export default function () {
       if (day == 0 && hours == 0 && minutes == 0 && seconds == 0) {
         // 倒计时结束，切换为正向计时，避免继续减成负数并重复通知
         isTurn = true;
-        notify({ content: "已经达到你预定的时间啦!" });
+        notify({ content: t('countdown.reached') });
       }
       setTime({ day, hours, minutes, seconds });
     }, 1e3);

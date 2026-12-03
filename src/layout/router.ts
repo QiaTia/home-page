@@ -1,100 +1,109 @@
 import Home from '@/views/home';
+import type { MessageKey } from '@/i18n/types';
 // import Layout from '@/views/modules/layout';
 
-export default [
+export interface AppRoute {
+  titleKey: MessageKey;
+  path: string;
+  component: any;
+}
+
+const routes: AppRoute[] = [
   {
-    title: 'QiaTia`小站',
+    titleKey: 'router.home',
     path: '/',
     component: Home
   },
   {
-    title: '小项目',
+    titleKey: 'router.modules',
     path: '/webitem',
     component: () => import('@/views/modules/layout')
   },
   {
-    title: '优惠信息',
+    titleKey: 'router.wg',
     path: '/pages/wg',
     component: () => import('@/views/modules/pages/wg')
   },
   {
-    title: '张大妈推荐',
+    titleKey: 'router.zdm',
     path: '/pages/zdm',
     component: () => import('@/views/modules/pages/zdm')
   },
   {
-    title: 'JWT解析',
+    titleKey: 'router.jwt',
     path: '/webitem/jwt',
     component: () => import('@/views/modules/jwt')
   },
   {
-    title: '地图',
+    titleKey: 'router.map',
     path: '/webitem/map',
     component: () => import('@/views/modules/pages/map')
   },
   {
-    title: '下雪吧',
+    titleKey: 'router.snow',
     path: '/webitem/snow',
     component: () => import('@/views/modules/item/snow')
   }, {
-    title: 'Base64',
+    titleKey: 'router.base64',
     path: '/webitem/base64',
     component: () => import('@/views/modules/base64')
   }, {
-    title: 'CountDown',
+    titleKey: 'router.countdown',
     path: '/webitem/countdown',
     component: () => import('@/views/modules/item/countdown')
   }, {
-    title: 'Love Eclipse',
+    titleKey: 'router.eclipse',
     path: '/webitem/eclipse',
     component: () => import('@/views/modules/item/eclipse')
   }, {
-    title: 'Peach - Canvas',
+    titleKey: 'router.peach',
     path: '/webitem/peach',
     component: () => import('@/views/modules/item/peach')
   }, {
-    title: 'Snow - Canvas',
+    titleKey: 'router.canvasSnow',
     path: '/webitem/canvas-snow',
     component: () => import('@/views/modules/item/canvas-snow')
   }, {
-    title: 'Rain - Canvas',
+    titleKey: 'router.canvasRain',
     path: '/webitem/canvas-rain',
     component: () => import('@/views/modules/item/rain')
   }, {
-    title: 'Typing - 打字机', 
+    titleKey: 'router.typing',
     path: '/webitem/typing',
     component: () => import('@/views/modules/item/typing')
   }, {
-    title: '单词打字练习',
+    titleKey: 'router.wordTyping',
     path: '/webitem/word-typing',
     component: () => import('@/views/modules/item/word-typing')
   }, {
-    title: 'TinyImage', 
+    titleKey: 'router.tinyImage',
     path: '/webitem/image/tiny',
     component: () => import('@/views/modules/image/tiny')
   }, {
-    title: 'BarCodeImage', 
+    titleKey: 'router.barcode',
     path: '/webitem/image/barcode',
     component: () => import('@/views/modules/image/bar_code')
   }, {
-    title: 'DailyLuckCard',
+    titleKey: 'router.luck',
     path: '/webitem/DailyLuckCard',
     component: () => import('@/views/modules/DailyLuckCard/daily_luck_card')
   }, {
-    title: 'GoTo - 链接跳转',
+    titleKey: 'router.goto',
     path: '/webitem/goto',
     component: () => import('@/views/modules/item/goto')
   }, {
-    title: '梦想家',
+    titleKey: 'router.villa',
     path: '/webitem/villa',
     component: () => import('@/views/modules/item/villa')
   }, {
-    title: '全景',
+    titleKey: 'router.panorama',
     path: '/webitem/panorama',
     component: () => import('@/views/modules/item/panorama')
   }, {
-    title: 'FC模拟器',
+    titleKey: 'router.emulator',
     path: '/webitem/emulator',
     component: () => import('@/views/modules/fc')
   }
 ];
+
+export default routes;

@@ -2,9 +2,11 @@ import "@/components/List/index.less";
 import Spin from "@/components/Spin/index"
 import { getWgList } from "@/serves/api"
 import { useEffect, useState } from "preact/hooks"
+import { useI18n } from "@/i18n"
 
 
 export default ()=>{
+  const { t } = useI18n();
   const [ list, setList ] = useState<API.wgListItemProps[]>([])
   const [ state, setState ] = useState<'loading' | 'ready' | 'error'>('loading')
   useEffect(()=>{
@@ -35,10 +37,10 @@ export default ()=>{
     </article>)
     }
     {
-      state === 'loading' && <Spin size="large" tip="数据准备中~" />
+      state === 'loading' && <Spin size="large" tip={t('common.dataLoading')} />
     }
     {
-      state === 'error' && <div className="flex-algin">数据加载失败，请稍后重试~</div>
+      state === 'error' && <div className="flex-algin">{t('common.dataLoadFail')}</div>
     }
   </div>
 }

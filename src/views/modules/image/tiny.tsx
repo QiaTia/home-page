@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import './tiny.less';
 import Tag from "@/components/Tag";
 import tiaBus, { type defaultBusEvent } from "@/store/bus";
+import { useI18n } from "@/i18n";
 
 let Tiny: Worker;
 
@@ -47,13 +48,14 @@ function genFileInfo(file: File): FileItem {
 }
 
 function TinyImage() {
+  const { t } = useI18n();
   const [ fileList, setFileList ] = useState<FileItem[]>([]);
   const [compressedIndex, setCompressedIndex] = useState(-1);
   const [ isDone, setDone ] = useState(true);
   const fileListRef = useRef(fileList);
   /** 选择文件时 */
   function onFile(files: FileList | File[]) {
-    if(!files[0]?.type.includes('image')) return notify.error('请拖拽图片文件上传!', void 0, 0);
+    if(!files[0]?.type.includes('image')) return notify.error(t('common.imageRequired'), void 0, 0);
     setFileList(function(list) {
       const newList = [...list, ...Array.from(files).map(genFileInfo)];
       if (!isFinish) {
@@ -100,8 +102,8 @@ function TinyImage() {
 
   function onDownload(id: string) {
     const item = fileList.find((fileInfo) => fileInfo.uniqueId === id);
-    if (!item) return notify.error('文件不存在', void 0);
-    if (!item.compressedFile) return notify.error('文件未压缩完成', void 0);
+    if (!item) return notify.error(t('tiny.notFound'), void 0);
+    if (!item.compressedFile) return notify.error(t('tiny.notReady'), void 0);
     downFile(item.compressedFile!, item.name);
   }
   /** 粘贴时 */
@@ -127,7 +129,7 @@ function TinyImage() {
     <>
       <div className="container flex-algin flex-column" style={{ padding: "60px 0" }}>
         <Spin spinning={isDone}>
-          <Dragger accept="image/*" label="Click or drag file to this area to tiny." onFile={onFile} style={{ padding: "0 20px" }} />
+          <Dragger accept="image/*" label={t('tiny.dragLabel')} onFile={onFile} style={{ padding: "0 20px" }} />
         </Spin>
       </div>
       <div className="container flex-algin flex-column">
@@ -140,6 +142,7 @@ function TinyImage() {
 }
 
 function FileItem(prop: { file: FileItem; isCompressing?: boolean; onDownload: (id: string) => void }) {
+  const { t } = useI18n();
   const [ preview, setPreview ] = useState('');
   /** 在 effect 中创建并释放预览地址，避免每次渲染泄漏 blob URL */
   useEffect(() => {
@@ -159,7 +162,7 @@ function FileItem(prop: { file: FileItem; isCompressing?: boolean; onDownload: (
       <p className="fw-600">{ -((prop.file.size - prop.file.compressedFile.size) / prop.file.size * 100).toFixed(2) }%</p>
       <p>{formatFileSize(prop.file.compressedFile.size)}</p>
     </div> : null}
-    <Button loading={prop.isCompressing} onClick={() => prop.onDownload(prop.file.uniqueId)}>下载</Button>
+    <Button loading={prop.isCompressing} onClick={() => prop.onDownload(prop.file.uniqueId)}>{t('common.download')}</Button>
   </div>)
 }
 

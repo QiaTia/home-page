@@ -6,6 +6,8 @@
 //  - 加载失败时抛出可恢复的错误，由上层展示重试入口。
 // ============================================================================
 
+import { t } from "@/i18n";
+
 declare global {
   interface Window { jsnes?: any; }
 }
@@ -35,14 +37,14 @@ export function loadJsnes(): Promise<void> {
       if (isReady()) resolve();
       else {
         loading = null;
-        reject(new Error("jsnes 已加载但未挂载 window.jsnes，请检查脚本内容"));
+        reject(new Error(t("fc.jsnesNotMounted")));
       }
     };
     script.onerror = () => {
       // 失败后清除缓存，允许上层“重试”重新注入
       loading = null;
       script.remove();
-      reject(new Error(`jsnes 核心加载失败：${JSNES_SRC}`));
+      reject(new Error(t("fc.jsnesLoadFail", { src: JSNES_SRC })));
     };
     document.head.appendChild(script);
   });

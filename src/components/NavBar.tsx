@@ -10,13 +10,15 @@ import Switch from "./Switch";
 import { setTheme } from "@/utils/utils";
 import { SunIcon, MoonIcon } from './Icon';
 import { TtsDialog } from './TtsSetup';
+import { useI18n } from '@/i18n';
+import type { MessageKey } from '@/i18n/types';
 import './NavBar.less';
 
 interface NavBarProps { fixed?: boolean; children?: React.ReactNode };
 
-export const MenuList = [
-  { title: 'Home', path: '/' },
-  { title: 'Item', path: '/webitem' },
+export const MenuList: Array<{ titleKey: MessageKey; path: string }> = [
+  { titleKey: 'nav.home', path: '/' },
+  { titleKey: 'nav.item', path: '/webitem' },
   // { title: 'Cheap', path: '/pages/wg' },
   // { title: 'ZDM', path: '/pages/zdm' },
 ];
@@ -24,6 +26,7 @@ export const MenuList = [
 let isLight = false;
 
 export default function (props: NavBarProps) {
+  const { t } = useI18n();
   /** 菜单默认下标 */
   const [defaultIndex, setDefaultIndex] = useState(0);
   /** RouterContent */
@@ -54,7 +57,7 @@ export default function (props: NavBarProps) {
       <div className="container flex-row flex-algin">
         <Menu ref={menuRef}
           defaultIndex={defaultIndex}
-          list={MenuList}
+          list={MenuList.map((item) => ({ title: t(item.titleKey), path: item.path }))}
           onChange={ (i) => {
             setDefaultIndex(i);
             route(MenuList[i].path, true);
@@ -64,8 +67,8 @@ export default function (props: NavBarProps) {
           <button
             className="nav-tts-btn"
             type="button"
-            title="朗读设置"
-            aria-label="朗读设置"
+            title={t('nav.tts')}
+            aria-label={t('nav.tts')}
             onClick={() => setTtsOpen(true)}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -75,7 +78,7 @@ export default function (props: NavBarProps) {
           { props.children ? props.children :
           <Switch
             onChange={ (value) => setTheme({ theme: value ? "light":'dark' }) }
-            title="切换当前主题颜色"
+            title={t('nav.theme')}
             onNode={ <SunIcon /> }
             offNode={ <MoonIcon /> }
             className="home-theme-swicth"

@@ -7,10 +7,11 @@
 //  - destroy()：注销全部 window 监听，保证组件卸载后无残留
 // ============================================================================
 /* global jsnes */
+import { t } from "@/i18n";
 
 // NES 按键名 → JSNES Controller 常量（模块求值时 jsnes 已就绪：由 app 动态 import）
 if (typeof jsnes === "undefined" || !jsnes?.Controller) {
-  throw new Error("[fc] jsnes 未加载即引用 input.ts，请通过 ./core/app 动态导入");
+  throw new Error(t("fc.jsnesRequired"));
 }
 export const BTN = {
   A: jsnes.Controller.BUTTON_A,
@@ -30,7 +31,7 @@ const STANDARD_PAD_LABELS = {
   8: "Back / Share", 9: "Start / Options", 10: "L3", 11: "R3",
   12: "↑", 13: "↓", 14: "←", 15: "→", 16: "Home",
 };
-export function padButtonLabel(i) { return STANDARD_PAD_LABELS[i] || `键${i}`; }
+export function padButtonLabel(i) { return STANDARD_PAD_LABELS[i] || t("fc.padKey", { i }); }
 
 export class InputManager {
   /**

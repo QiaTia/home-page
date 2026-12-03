@@ -3,6 +3,8 @@ import { route } from '@/layout/hash-router';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { useI18n } from '@/i18n';
+import type { MessageKey } from '@/i18n/types';
 import './index.less';
 
 /* ============ 静态数据 ============ */
@@ -14,8 +16,12 @@ const VIEWS: Record<string, ViewDef> = {
   entrance: { pos: [-11, 3.4, 14.5], tgt: [-4.3, 2.6, 3.4] },
   gable: { pos: [28, 7, 12], tgt: [6, 4.6, -1.5] }
 };
-const VIEW_NAMES: Record<string, string> = {
-  overview: '整体', front: '正面', aerial: '鸟瞰', entrance: '入口', gable: '山墙'
+const VIEW_NAME_KEYS: Record<string, MessageKey> = {
+  overview: 'villa.view.overview',
+  front: 'villa.view.front',
+  aerial: 'villa.view.aerial',
+  entrance: 'villa.view.entrance',
+  gable: 'villa.view.gable',
 };
 
 /** 世界坐标 → 平面图坐标（1 m = 20 px，图幅 X[-11,11] × Z[-8.5,13.5]，北在上） */
@@ -133,6 +139,7 @@ const reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 type Tween = { k: number; p0: THREE.Vector3; p1: THREE.Vector3; t0: THREE.Vector3; t1: THREE.Vector3 } | null;
 
 export default function Villa() {
+  const { t } = useI18n();
   const sceneRef = useRef<HTMLDivElement>(null);
   const planBodyRef = useRef<HTMLDivElement>(null);
   const planPanelRef = useRef<HTMLElement>(null);
@@ -747,8 +754,8 @@ export default function Villa() {
     // 马路（南侧）与晒场
     svg.appendChild(svgEl('rect', { x: 0, y: psz(7.5), width: 440, height: 6 * PM, class: 'pr-road' }));
     planLine(svg, 0, 10.5, 22, 10.5, 'pr-roadline');
-    svg.appendChild(svgEl('text', { x: psx(0), y: psz(9.4), 'text-anchor': 'middle', class: 'pr-label' }, '马 路 · 南'));
-    svg.appendChild(svgEl('text', { x: psx(0), y: psz(5.6), 'text-anchor': 'middle', class: 'pr-label2' }, '前院 · 硬化晒场'));
+    svg.appendChild(svgEl('text', { x: psx(0), y: psz(9.4), 'text-anchor': 'middle', class: 'pr-label' }, t('villa.road')));
+    svg.appendChild(svgEl('text', { x: psx(0), y: psz(5.6), 'text-anchor': 'middle', class: 'pr-label2' }, t('villa.yardLabel')));
 
     // 宅基地边界
     svg.appendChild(svgEl('rect', { x: psx(-10), y: psz(-7.5), width: 20 * PM, height: 15 * PM, class: 'pr-env' }));
@@ -817,8 +824,8 @@ export default function Villa() {
       d.sky.forEach(s => {
         svg.appendChild(svgEl('rect', { x: psx(s[0]), y: psz(s[1]), width: 1.2 * PM, height: 1.0 * PM, class: 'pr-sky' }));
       });
-      svg.appendChild(svgEl('text', { x: psx(-3.0), y: psz(1.35), 'text-anchor': 'middle', class: 'pr-note' }, '天窗'));
-      svg.appendChild(svgEl('text', { x: psx(3.0), y: psz(1.35), 'text-anchor': 'middle', class: 'pr-note' }, '天窗'));
+      svg.appendChild(svgEl('text', { x: psx(-3.0), y: psz(1.35), 'text-anchor': 'middle', class: 'pr-note' }, t('villa.skylight')));
+      svg.appendChild(svgEl('text', { x: psx(3.0), y: psz(1.35), 'text-anchor': 'middle', class: 'pr-note' }, t('villa.skylight')));
     }
 
     // 外墙
@@ -913,16 +920,16 @@ export default function Villa() {
     {/* 标题卡 */}
     <div className="card title-card">
       <div className="title-col">
-        <div className="title-vert">白墙木影</div>
+        <div className="title-vert">{t('villa.title')}</div>
         <div className="seal">宅</div>
       </div>
       <div className="meta">
-        <h2>农村自建别墅 · 概念预览</h2>
-        <div className="sub">临路地块 20 m × 15 m · 两层半 · 双坡屋顶</div>
+        <h2>{t('villa.subtitle')}</h2>
+        <div className="sub">{t('villa.sub')}</div>
         <div className="facts">
-          <div>宅基地<b>300 ㎡</b></div>
-          <div>总建筑面积<b>≈390 ㎡</b></div>
-          <div>屋脊高<b>8.8 m</b></div>
+          <div>{t('villa.plot')}<b>300 ㎡</b></div>
+          <div>{t('villa.gfa')}<b>≈390 ㎡</b></div>
+          <div>{t('villa.ridge')}<b>8.8 m</b></div>
         </div>
       </div>
     </div>
@@ -930,20 +937,20 @@ export default function Villa() {
     {/* 指标面板 */}
     <div className={ 'card panel' + (collapsed ? ' collapsed' : '') }>
       <div className="panel-head" onClick={ () => setCollapsed(!collapsed) }>
-        <h3>方案指标</h3><span className="chev">▾</span>
+        <h3>{t('villa.metrics')}</h3><span className="chev">▾</span>
       </div>
       <div className="panel-body">
-        <div className="row"><span className="k">宅基地</span><span className="v"><em>20 × 15</em> m · <em>300</em> ㎡</span></div>
-        <div className="row"><span className="k">建筑基底</span><span className="v"><em>15 × 10</em> m · <em>150</em> ㎡</span></div>
-        <div className="row"><span className="k">总建筑面积</span><span className="v">≈ <em>390</em> ㎡（含阁楼）</span></div>
-        <div className="row"><span className="k">层数 / 高度</span><span className="v">2 层 + 阁楼 · 脊高 <em>8.8</em> m</span></div>
-        <div className="row"><span className="k">屋面</span><span className="v">双坡顶 · 深灰金属瓦 · 挑檐 <em>0.7</em> m</span></div>
-        <div className="row"><span className="k">立面</span><span className="v">暖白墙身 · 木格栅 · 木纹山墙</span></div>
-        <div className="row"><span className="k">一层</span><span className="v">客厅 · 餐厨 · 老人房 · 卫</span></div>
-        <div className="row"><span className="k">二层</span><span className="v">主卧套间 · 两卧 · 南向阳台</span></div>
-        <div className="row"><span className="k">阁楼</span><span className="v">书房 / 多功能 · 天窗采光</span></div>
-        <div className="row"><span className="k">前院</span><span className="v">硬化晒场 · 停车 · 晾晒</span></div>
-        <div className="panel-note">概念方案：面宽与进深、开间划分、结构选型可在此基础上继续深化；南侧临路为晒场，采光晾晒两宜。</div>
+        <div className="row"><span className="k">{t('villa.k.plot')}</span><span className="v"><em>20 × 15</em> m · <em>300</em> ㎡</span></div>
+        <div className="row"><span className="k">{t('villa.k.footprint')}</span><span className="v"><em>15 × 10</em> m · <em>150</em> ㎡</span></div>
+        <div className="row"><span className="k">{t('villa.k.gfa')}</span><span className="v">{t('villa.v.gfa')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.floors')}</span><span className="v">{t('villa.v.floors')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.roof')}</span><span className="v">{t('villa.v.roof')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.facade')}</span><span className="v">{t('villa.v.facade')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.f1')}</span><span className="v">{t('villa.v.f1')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.f2')}</span><span className="v">{t('villa.v.f2')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.f3')}</span><span className="v">{t('villa.v.f3')}</span></div>
+        <div className="row"><span className="k">{t('villa.k.yard')}</span><span className="v">{t('villa.v.yard')}</span></div>
+        <div className="panel-note">{t('villa.note')}</div>
       </div>
     </div>
 
@@ -951,19 +958,19 @@ export default function Villa() {
     <div className="card dock">
       <div className="seg">
         { Object.keys(VIEWS).map(v => (
-          <button key={ v } className={ view === v ? 'active' : '' } onClick={ () => setView(v) }>{ VIEW_NAMES[v] }</button>
+          <button key={ v } className={ view === v ? 'active' : '' } onClick={ () => setView(v) }>{ t(VIEW_NAME_KEYS[v]) }</button>
         )) }
       </div>
       <div className="chips">
-        <button className="chip" aria-pressed={ rotate ? 'true' : 'false' } onClick={ () => setRotate(!rotate) }>自动环游</button>
-        <button className="chip" aria-pressed={ night ? 'true' : 'false' } onClick={ () => setNight(!night) }>夜景</button>
-        <button className="chip" aria-pressed={ dims ? 'true' : 'false' } onClick={ () => setDims(!dims) }>尺寸标注</button>
-        <button className="chip" aria-pressed={ planOpen ? 'true' : 'false' } onClick={ () => setPlanOpen(!planOpen) }>平面图</button>
-        <button className="chip" onClick={ () => route('/webitem') }>返回</button>
+        <button className="chip" aria-pressed={ rotate ? 'true' : 'false' } onClick={ () => setRotate(!rotate) }>{t('villa.autoRotate')}</button>
+        <button className="chip" aria-pressed={ night ? 'true' : 'false' } onClick={ () => setNight(!night) }>{t('villa.night')}</button>
+        <button className="chip" aria-pressed={ dims ? 'true' : 'false' } onClick={ () => setDims(!dims) }>{t('villa.dims')}</button>
+        <button className="chip" aria-pressed={ planOpen ? 'true' : 'false' } onClick={ () => setPlanOpen(!planOpen) }>{t('villa.plan')}</button>
+        <button className="chip" onClick={ () => route('/webitem') }>{t('villa.back')}</button>
       </div>
     </div>
 
-    <div className="hint">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+    <div className="hint">{t('villa.hint')}</div>
 
     {/* 平面图面板 · 双视图联动 */}
     <aside
@@ -974,21 +981,21 @@ export default function Villa() {
     >
       <div className="plan-head" onPointerDown={ onPlanDragStart }>
         <div>
-          <div className="plan-title">室内平面 · 双视图联动</div>
+          <div className="plan-title">{t('villa.planTitle')}</div>
           <div className="plan-sub">{ planSub }</div>
         </div>
-        <button className="plan-close" aria-label="关闭平面图" onClick={ () => { setPlanOpen(false); setPlanPos(null); } }>×</button>
+        <button className="plan-close" aria-label={t('villa.closePlan')} onClick={ () => { setPlanOpen(false); setPlanPos(null); } }>×</button>
       </div>
       <div className="plan-tabs">
-        <button className={ 'ptab' + (floor === 'f1' ? ' active' : '') } onClick={ () => setFloor('f1') }>一层</button>
-        <button className={ 'ptab' + (floor === 'f2' ? ' active' : '') } onClick={ () => setFloor('f2') }>二层</button>
-        <button className={ 'ptab' + (floor === 'f3' ? ' active' : '') } onClick={ () => setFloor('f3') }>阁楼</button>
+        <button className={ 'ptab' + (floor === 'f1' ? ' active' : '') } onClick={ () => setFloor('f1') }>{t('villa.floor1')}</button>
+        <button className={ 'ptab' + (floor === 'f2' ? ' active' : '') } onClick={ () => setFloor('f2') }>{t('villa.floor2')}</button>
+        <button className={ 'ptab' + (floor === 'f3' ? ' active' : '') } onClick={ () => setFloor('f3') }>{t('villa.attic')}</button>
       </div>
       <div className="plan-body" ref={ planBodyRef } onClick={ handlePlanClick } />
       <div className="plan-legend">
-        <span><i className="sw sw-void"></i>挑空 / 上空</span>
-        <span><i className="sw sw-master"></i>主卧套间</span>
-        <span><i className="cam-dot"></i>相机视线 · 点击平面飞行</span>
+        <span><i className="sw sw-void"></i>{t('villa.legendVoid')}</span>
+        <span><i className="sw sw-master"></i>{t('villa.legendMaster')}</span>
+        <span><i className="cam-dot"></i>{t('villa.legendCamera')}</span>
       </div>
     </aside>
 
@@ -996,7 +1003,7 @@ export default function Villa() {
     { !loaderGone && <div className={ 'villa-loader' + (ready ? ' hide' : '') }>
       <div className="loader-inner">
         <div className="seal">宅</div>
-        <div className="loader-text">正在搭建模型</div>
+        <div className="loader-text">{t('villa.loading')}</div>
       </div>
     </div> }
   </div>

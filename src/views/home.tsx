@@ -4,10 +4,12 @@ import { route } from '@/layout/hash-router';
 import { useEffect, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { getDsapi } from '@/serves/api';
+import { useI18n } from '@/i18n';
 
 type DailySentence = { content: string; note?: string };
 
 export default function Home() {
+  const { t } = useI18n();
   /** 首页英文欢迎句，来自最新的接口 */
   const [sentence, setSentence] = useState<DailySentence | null>(null);
   /** 底部欢迎弹窗是否显示 */
@@ -64,7 +66,7 @@ export default function Home() {
         <button
           type="button"
           class="home-welcome-close"
-          aria-label="关闭欢迎语"
+          aria-label={t('home.closeWelcome')}
           onClick={() => setShowWelcome(false)}
         >
           ×

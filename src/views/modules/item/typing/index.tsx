@@ -2,6 +2,7 @@ import classNames from "classnames";
 import { useEffect, useState } from "preact/hooks";
 import { textToSound } from "@/utils/utils";
 import TtsSetup from "@/components/TtsSetup";
+import { useI18n } from "@/i18n";
 import './index.less';
 
 function show() {
@@ -11,6 +12,7 @@ function show() {
 let errTime = 0;
 
 export default function typing () {
+  const { t } = useI18n();
   const [ current , setChar ] = useState(show()),
     [ count, setCount ] = useState({ succes: 0, error: 0 }),
     [isError, setError] = useState(false);
@@ -44,7 +46,7 @@ export default function typing () {
       <div onClick={onError} className={ classNames('typing-char ', isError && 'error')}>
         <span>{ current.str }</span>
       </div>
-      <p style="margin-top: 1em;font-size: 1.2em;color: #9e9e9e;">正确数:{ count.succes } 错误数: { count.error } 正确率:{ rate }% </p>
+      <p style="margin-top: 1em;font-size: 1.2em;color: #9e9e9e;">{t('typing.stats', { ok: count.succes, err: count.error, rate })}</p>
       <TtsSetup />
   </div>
 }

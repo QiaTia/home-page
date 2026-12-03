@@ -9,15 +9,17 @@ import { initState, reducer, RouterProp } from "./reducer";
 import { createContext } from "preact";
 import NavBar, { MenuList } from "@/components/NavBar";
 import tiaBus from "@/store/bus";
+import { t, useI18n } from "@/i18n";
+import type { MessageKey } from "@/i18n/types";
 
-const titleList = new Map<string, string>();
+const titleList = new Map<string, MessageKey>();
 
 export const RouterContext = createContext<RouterProp>(initState);
 
 const FixedPathList = MenuList.map((item) => item.path);
 
 routers.forEach((route) => {
-  if (route.title) titleList.set(route.path, route.title);
+  if (route.titleKey) titleList.set(route.path, route.titleKey);
 });
 
 /**
@@ -39,6 +41,12 @@ function getTia(): Promise<HTMLDivElement> {
 export default function Layout() {
   const [currentRouter, dispatchRouter] = useReducer(reducer, initState);
   const [isFixed, seFixed] = useState(true);
+  const { locale } = useI18n();
+  /** 当前路径对应的页面标题，语言切换时同步更新 */
+  useEffect(() => {
+    const key = titleList.get(currentRouter.url) || titleList.get('/') || 'router.home';
+    document.title = t(key);
+  }, [locale, currentRouter.url]);
   function onPaste(ev: ClipboardEvent) {
     ev.preventDefault();
     ev.stopPropagation();
@@ -81,7 +89,8 @@ export default function Layout() {
           // getTia().then(tia => tia.style.fontSize = `${e.url == '/' ? 18 : 16}px`);
           scrollTo(0);
           seFixed(FixedPathList.includes(e.url));
-          const title = titleList.get(e.url) || titleList.get("/") || "";
+          const key = titleList.get(e.url) || titleList.get("/") || "router.home";
+          const title = t(key);
           document.title = title;
           dispatchRouter({
             type: "SET_VALUE",

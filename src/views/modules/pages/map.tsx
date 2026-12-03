@@ -6,6 +6,7 @@ import Input from '@/components/Input';
 import Button from '@/components/Button';
 import { ForwardedRef, forwardRef } from 'preact/compat';
 import notify from '@/utils/notify';
+import { useI18n } from '@/i18n';
 
 type CustomMapForwardRef = { map?: AMap.Map, setPosition(position: [lng: number, lat: number]): void }
 
@@ -56,6 +57,7 @@ function CustomMapForward(_: {}, ref: ForwardedRef<CustomMapForwardRef>) {
 const CustomMap = forwardRef<CustomMapForwardRef>(CustomMapForward);
 
 function Mount() {
+  const { t } = useI18n();
   const mapRef = useRef<CustomMapForwardRef | null>(null),
     [inputVal, setValue] = useState('');
   function getCenter() {
@@ -64,7 +66,7 @@ function Mount() {
   }
   function setPosition() {
     const [lng, lat] = inputVal.split(',').map(Number);
-    if (!lng || !lat) return notify.error('坐标可能有误!');
+    if (!lng || !lat) return notify.error(t('map.invalidCoord'));
     mapRef.current?.setPosition([lng, lat]);
   }
   return (
@@ -75,9 +77,9 @@ function Mount() {
         </Provider>
       </APILoader>
       <div style={{ marginTop: 16 }} className="flex-row">
-        <Input value={inputVal} onChange={(e) => setValue((e.target as any).value)} placeholder="请输入坐标地址, 比如 116.397428,39.90923" />
-        <Button style={{ marginLeft: 8 }} onClick={setPosition}>解析</Button>
-        <Button style={{ marginLeft: 8 }} onClick={getCenter}>获取中心坐标</Button>
+        <Input value={inputVal} onChange={(e) => setValue((e.target as any).value)} placeholder={t('map.placeholder')} />
+        <Button style={{ marginLeft: 8 }} onClick={setPosition}>{t('map.parse')}</Button>
+        <Button style={{ marginLeft: 8 }} onClick={getCenter}>{t('map.center')}</Button>
       </div>
     </div>
   )

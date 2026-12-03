@@ -2,9 +2,11 @@ import Spin from "@/components/Spin/index"
 import { getZdmList } from "@/serves/api"
 import { useEffect, useRef, useState } from "preact/hooks"
 import Menu from "@/components/Menu/index";
+import { useI18n } from "@/i18n";
 import "@/components/List/index.less";
 
 export default () => {
+  const { t } = useI18n();
   const [ filterList, setFilterList ] = useState<API.zdmFilterProps[]>([])
   const [ filterKey, setFilterKey ] = useState<string>()
   const [ list, setList ] = useState<API.zdmListItemProps[]>([])
@@ -50,15 +52,15 @@ export default () => {
         <div className="entry-content">
           <span>{item.parseTime}</span>
           <span>{item.price}</span>
-          <a target="_blank" href={item.link}>To Buy</a>
+          <a target="_blank" href={item.link}>{t('common.toBuy')}</a>
         </div>
       </article>)
       }
       {
-        state === 'loading' && <Spin size="large" tip="数据准备中~" />
+        state === 'loading' && <Spin size="large" tip={t('common.dataLoading')} />
       }
       {
-        state === 'error' && <div className="flex-algin">数据加载失败，请稍后重试~</div>
+        state === 'error' && <div className="flex-algin">{t('common.dataLoadFail')}</div>
       }
     </div>
   </>

@@ -12,6 +12,7 @@ import { Haptics } from "./haptics";
 import { UI } from "./ui";
 import { db, loadSettings, saveSettings, downloadBlob } from "./storage";
 import { parseHeader, romFingerprint, loadRomManifest, fmtTime } from "./rom";
+import { t } from "@/i18n";
 
 /**
  * 在指定容器内创建一个完整的模拟器应用实例。
@@ -55,7 +56,7 @@ export function createEmulatorApp(root, opts = {}) {
     onSramDirty: () => persistSram(),
     onCrash: (err) => {
       app.ui?.setRunning(false);
-      app.ui?.toast(`模拟核心异常：${err.message || err}。请重置游戏或更换 ROM。`, "error");
+      app.ui?.toast(t("fc.coreError", { msg: err.message || err }), "error");
     },
   });
   app.input = new InputManager(app.core, settings, {
@@ -70,7 +71,7 @@ export function createEmulatorApp(root, opts = {}) {
 
   /** 从游戏库条目启动（服务器/清单条目先下载，本地条目读 IndexedDB 缓存） */
   A.playEntry = async (m) => {
-    app.ui.setLoading(true, `正在加载「${m.name}」…`);
+    app.ui.setLoading(true, t("fc.loadingRom", { name: m.name }));
     try {
       let bytes = null;
       if (!m.transient) {
@@ -79,13 +80,13 @@ export function createEmulatorApp(root, opts = {}) {
       }
       if (!bytes && m.url) {
         const r = await fetch(m.url);
-        if (!r.ok) throw new Error(`下载失败 HTTP ${r.status}`);
+        if (!r.ok) throw new Error(t("fc.downloadFailHttp", { status: r.status }));
         bytes = new Uint8Array(await r.arrayBuffer());
       }
-      if (!bytes) throw new Error("找不到 ROM 数据");
+      if (!bytes) throw new Error(t("fc.romDataMissing"));
       await startRom(bytes, m.name, m);
     } catch (err) {
-      app.ui.toast(`加载失败：${err.message || err}`, "error");
+      app.ui.toast(t("fc.loadFailDetail", { msg: err.message || err }), "error");
     } finally {
       app.ui.setLoading(false);
     }
@@ -93,12 +94,12 @@ export function createEmulatorApp(root, opts = {}) {
 
   /** 本地文件导入（拖拽 / 选择） */
   A.importRomFile = async (file) => {
-    app.ui.setLoading(true, `正在读取 ${file.name}…`);
+    app.ui.setLoading(true, t("fc.readingFile", { name: file.name }));
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       await startRom(bytes, file.name.replace(/\.nes$/i, ""), { source: "local", file: file.name });
     } catch (err) {
-      app.ui.toast(`导入失败：${err.message || err}`, "error");
+      app.ui.toast(t("fc.importFail", { msg: err.message || err }), "error");
     } finally {
       app.ui.setLoading(false);
     }
@@ -116,9 +117,9 @@ export function createEmulatorApp(root, opts = {}) {
       app.library.set(id, bad);
       await db.put("library", bad).catch(() => {});
       app.ui.renderLibrary();
-      throw new Error(`暂不支持 Mapper ${header.mapper}（${header.mapperName}）。JSNES 支持：0/1/2/3/4/5/7/9/11/34/38/66/71/79/94/118/119/140/180/240/241`);
+      throw new Error(t("fc.unsupportedMapper", { mapper: header.mapper, mapperName: header.mapperName }));
     }
-    if (header.sizeMismatch) app.ui.toast("警告：ROM 实际大小小于头部声明，可能被截断", "warn");
+    if (header.sizeMismatch) app.ui.toast(t("fc.romSizeMismatch"), "warn");
 
     app.core.ensureAudio();
     app.input.releaseAll();
@@ -158,12 +159,12 @@ export function createEmulatorApp(root, opts = {}) {
     app.ui.renderCheats();
     app.ui.setSramStatus(
       header.battery
-        ? (sramRec ? `已恢复电池存档 · ${fmtTime(sramRec.ts)}` : "电池存档已启用，游戏内保存后自动持久化")
-        : "当前游戏不支持电池存档",
+        ? (sramRec ? t("fc.sramRestored", { time: fmtTime(sramRec.ts) }) : t("fc.sramEnabled"))
+        : t("fc.sramUnsupported"),
       header.battery
     );
     app.haptics.pulse("start");
-    app.ui.toast(`已启动「${name}」 · Mapper ${header.mapper} ${header.mapperName}`, "success");
+    app.ui.toast(t("fc.romStarted", { name, mapper: header.mapper, mapperName: header.mapperName }), "success");
 
     // 运行一段时间后抓取封面缩略图；部分游戏开机画面纯黑，检测到黑屏则延后重试
     const captureCover = async (attempt = 0) => {
@@ -195,7 +196,7 @@ export function createEmulatorApp(root, opts = {}) {
     const prev = app.states.find((s) => s.slot === slot);
     const rec = {
       id: `${romId}:${slot}`, romId, slot,
-      name: prev?.name || `存档 ${slot}`,
+      name: prev?.name || t("fc.defaultSlotName", { slot }),
       ts: Date.now(),
       thumb: app.core.screenshot(),
       state: app.core.saveState(),
@@ -203,19 +204,19 @@ export function createEmulatorApp(root, opts = {}) {
     try {
       await db.put("states", rec);
     } catch (err) {
-      app.ui.toast(`存档写入 IndexedDB 失败：${err.message || err}`, "error");
+      app.ui.toast(t("fc.saveWriteFail", { msg: err.message || err }), "error");
       return;
     }
     app.states = app.states.filter((s) => s.slot !== slot).concat(rec);
     app.quickSlot = slot;
     app.ui.renderSlots();
-    app.ui.toast(`已存入槽位 ${slot}（F8 快速读取）`, "success");
+    app.ui.toast(t("fc.savedToSlot", { slot }), "success");
     app.haptics.pulse("save");
   };
 
   A.loadSlot = async (slot) => {
     const rec = app.states.find((s) => s.slot === slot);
-    if (!rec) { app.ui.toast(`槽位 ${slot} 为空`, "warn"); return; }
+    if (!rec) { app.ui.toast(t("fc.slotEmpty", { slot }), "warn"); return; }
     try {
       app.input.releaseAll();
       app.core.loadState(rec.state);
@@ -223,17 +224,17 @@ export function createEmulatorApp(root, opts = {}) {
       app.quickSlot = slot;
       app.ui.setRunning(true);
       app.ui.renderSlots();
-      app.ui.toast(`已读取槽位 ${slot} · ${rec.name}`, "success");
+      app.ui.toast(t("fc.slotLoaded", { slot, name: rec.name }), "success");
       app.haptics.pulse("load");
       if (app.currentRom?.header.battery) persistSram(); // 状态中含 SRAM，同步持久化
     } catch (err) {
-      app.ui.toast(`读档失败：${err.message || err}（存档版本不兼容？）`, "error");
+      app.ui.toast(t("fc.loadStateFail", { msg: err.message || err }), "error");
     }
   };
 
   A.loadLatest = () => {
     const filled = app.states.filter(Boolean);
-    if (!filled.length) { app.ui.toast("当前游戏没有存档", "warn"); return; }
+    if (!filled.length) { app.ui.toast(t("fc.noStates"), "warn"); return; }
     const latest = filled.reduce((a, b) => (a.ts > b.ts ? a : b));
     A.loadSlot(latest.slot);
   };
@@ -244,15 +245,15 @@ export function createEmulatorApp(root, opts = {}) {
     await db.del("states", rec.id).catch(() => {});
     app.states = app.states.filter((s) => s.slot !== slot);
     app.ui.renderSlots();
-    app.ui.toast(`已删除槽位 ${slot}`, "info", {
-      label: "撤销",
+    app.ui.toast(t("fc.slotDeleted", { slot }), "info", {
+      label: t("fc.undo"),
       fn: async () => {
         await db.put("states", rec).catch(() => {});
         if (app.currentRom?.id === rec.romId) {
           app.states = app.states.concat(rec);
           app.ui.renderSlots();
         }
-        app.ui.toast("已恢复存档", "success");
+        app.ui.toast(t("fc.stateRestored"), "success");
       },
     });
   };
@@ -275,18 +276,18 @@ export function createEmulatorApp(root, opts = {}) {
     };
     downloadBlob(new Blob([JSON.stringify(payload)], { type: "application/json" }),
       `${payload.romName || "nes"}-S${slot}.json`);
-    app.ui.toast("存档已导出为 JSON 文件", "success");
+    app.ui.toast(t("fc.stateExported"), "success");
   };
 
   A.importStateFile = async (file) => {
     try {
       const j = JSON.parse(await file.text());
-      if (j.format !== "jasmine-fc-state" || !j.state) throw new Error("不是本模拟器的存档文件");
+      if (j.format !== "jasmine-fc-state" || !j.state) throw new Error(t("fc.notOurStateFile"));
       // 若存档属于其他 ROM，尝试先从库中装载对应 ROM
       if (app.currentRom?.id !== j.romId) {
         const romRec = await db.get("roms", j.romId).catch(() => null);
         const meta = app.library.get(j.romId);
-        if (!romRec || !meta) throw new Error("存档对应的 ROM 不在游戏库中，请先加载该游戏");
+        if (!romRec || !meta) throw new Error(t("fc.stateRomMissing"));
         await startRom(new Uint8Array(romRec.data), meta.name, meta);
       }
       const used = new Set(app.states.map((s) => s.slot));
@@ -301,9 +302,9 @@ export function createEmulatorApp(root, opts = {}) {
       await db.put("states", rec);
       app.states = app.states.filter((s) => s.slot !== slot).concat(rec);
       app.ui.renderSlots();
-      app.ui.toast(`存档已导入到槽位 ${slot}`, "success");
+      app.ui.toast(t("fc.stateImported", { slot }), "success");
     } catch (err) {
-      app.ui.toast(`导入存档失败：${err.message || err}`, "error");
+      app.ui.toast(t("fc.stateImportFail", { msg: err.message || err }), "error");
     }
   };
 
@@ -313,23 +314,23 @@ export function createEmulatorApp(root, opts = {}) {
     const data = app.core.readSram();
     const ts = Date.now();
     await db.put("sram", { romId: app.currentRom.id, data, ts }).catch(() => {});
-    app.ui?.setSramStatus(`电池存档已自动保存 · ${fmtTime(ts)}`, true);
+    app.ui?.setSramStatus(t("fc.sramAutosaved", { time: fmtTime(ts) }), true);
   }
 
   A.exportSram = () => {
     if (!app.currentRom?.header.battery) return;
     downloadBlob(new Blob([app.core.readSram()], { type: "application/octet-stream" }), `${app.currentRom.name}.sav`);
-    app.ui.toast("电池存档已导出为 .sav", "success");
+    app.ui.toast(t("fc.sramExported"), "success");
   };
 
   A.importSramFile = async (file) => {
-    if (!app.core.romLoaded) { app.ui.toast("请先加载游戏", "warn"); return; }
-    if (!app.currentRom.header.battery) { app.ui.toast("当前游戏不支持电池存档", "warn"); return; }
+    if (!app.core.romLoaded) { app.ui.toast(t("fc.loadGameFirst"), "warn"); return; }
+    if (!app.currentRom.header.battery) { app.ui.toast(t("fc.sramUnsupported"), "warn"); return; }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.length < 0x2000) { app.ui.toast(".sav 文件过小（需 8KB SRAM 镜像）", "error"); return; }
+    if (bytes.length < 0x2000) { app.ui.toast(t("fc.savTooSmall"), "error"); return; }
     app.core.writeSram(bytes);
     await persistSram();
-    app.ui.toast("SRAM 已导入，部分游戏需重置后生效", "success");
+    app.ui.toast(t("fc.sramImported"), "success");
   };
 
   // ------------------------------ 播放控制 ------------------------------
@@ -346,7 +347,7 @@ export function createEmulatorApp(root, opts = {}) {
     app.input.releaseAll();
     app.core.reset();
     app.ui.setRunning(true);
-    app.ui.toast("已重置游戏", "info");
+    app.ui.toast(t("fc.gameReset"), "info");
     app.haptics.pulse("reset");
   };
 
@@ -356,12 +357,12 @@ export function createEmulatorApp(root, opts = {}) {
   };
 
   A.screenshot = () => {
-    if (!app.core.romLoaded) { app.ui.toast("请先加载游戏", "warn"); return; }
+    if (!app.core.romLoaded) { app.ui.toast(t("fc.loadGameFirst"), "warn"); return; }
     app.core.canvas.toBlob((blob) => {
       if (!blob) return;
       const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
       downloadBlob(blob, `${app.currentRom?.name || "nes"}-${stamp}.png`);
-      app.ui.toast("截图已保存", "success");
+      app.ui.toast(t("fc.screenshotSaved"), "success");
     }, "image/png");
   };
 
@@ -381,22 +382,22 @@ export function createEmulatorApp(root, opts = {}) {
   }
 
   A.addCheat = (code) => {
-    if (!app.core.romLoaded) { app.ui.toast("请先加载游戏", "warn"); return false; }
+    if (!app.core.romLoaded) { app.ui.toast(t("fc.loadGameFirst"), "warn"); return false; }
     code = code.toUpperCase().replace(/\s+/g, "");
-    if (app.cheats.codes.some((c) => c.code === code)) { app.ui.toast("该金手指已存在", "warn"); return false; }
+    if (app.cheats.codes.some((c) => c.code === code)) { app.ui.toast(t("fc.cheatExists"), "warn"); return false; }
     try {
       app.core.nes.gameGenie.decode(code); // 先校验格式
     } catch { /* decode 不抛错时下面 addCheat 校验 */ }
     try {
       app.core.addCheat(code);
     } catch {
-      app.ui.toast("无效的金手指码（支持 6/8 位 GG 码或 地址:值?比较值）", "error");
+      app.ui.toast(t("fc.cheatInvalid"), "error");
       return false;
     }
     app.cheats.codes.push({ code, on: true });
     persistCheats();
     app.ui.renderCheats();
-    app.ui.toast(`金手指 ${code} 已生效`, "success");
+    app.ui.toast(t("fc.cheatAdded", { code }), "success");
     return true;
   };
 
@@ -418,7 +419,7 @@ export function createEmulatorApp(root, opts = {}) {
     app.cheats.enabled = on;
     app.core.setCheatsEnabled(on);
     persistCheats();
-    app.ui.toast(on ? "金手指总开关：开" : "金手指总开关：关", "info");
+    app.ui.toast(on ? t("fc.cheatMasterOn") : t("fc.cheatMasterOff"), "info");
   };
 
   // ------------------------------ 游戏库管理 ------------------------------
@@ -444,11 +445,11 @@ export function createEmulatorApp(root, opts = {}) {
       app.ui.setRunning(false);
       app.ui.renderSlots();
       app.ui.renderRomInfo();
-      app.ui.setSramStatus("加载带电池存档的游戏后自动保存进度");
+      app.ui.setSramStatus(t("fc.sramAutoHint"));
     }
     app.ui.renderLibrary();
-    app.ui.toast(`已从游戏库移除「${meta.name}」`, "info", {
-      label: "撤销",
+    app.ui.toast(t("fc.libraryRemoved", { name: meta.name }), "info", {
+      label: t("fc.undo"),
       fn: async () => {
         app.library.set(id, meta);
         const puts = [db.put("library", meta)];
@@ -458,7 +459,7 @@ export function createEmulatorApp(root, opts = {}) {
         for (const s of states) puts.push(db.put("states", s));
         await Promise.all(puts.map((p) => p.catch(() => {})));
         app.ui.renderLibrary();
-        app.ui.toast("已恢复", "success");
+        app.ui.toast(t("fc.restored"), "success");
       },
     });
   };
@@ -507,7 +508,7 @@ export function createEmulatorApp(root, opts = {}) {
       for (const m of metas) app.library.set(m.id, m);
     } catch (err) {
       if (app.core.destroyed) return;
-      app.ui.toast("IndexedDB 不可用（隐私模式？），存档与游戏库将无法持久化", "error");
+      app.ui.toast(t("fc.idbUnavailable"), "error");
     }
     if (app.core.destroyed) return;
     app.ui.setRunning(false);
@@ -520,9 +521,9 @@ export function createEmulatorApp(root, opts = {}) {
     if (app.core.destroyed) return;   // 挂载已被卸载
     app.ui.renderLibrary();
     if (app.serverRoms.length) {
-      app.ui.toast(`发现 ${app.serverRoms.length} 个站点 ROM（懒加载）`, "info");
+      app.ui.toast(t("fc.serverRomsFound", { count: app.serverRoms.length }), "info");
     } else {
-      app.ui.toast("未配置站点 ROM，可将自有 .nes 文件拖入页面开始", "warn");
+      app.ui.toast(t("fc.noServerRoms"), "warn");
     }
     opts.onStatus?.("ready");
   })().catch((err) => {

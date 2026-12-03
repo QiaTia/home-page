@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import styles from './DailyLuckCard.module.less';
 import { getFormatDate } from '@/utils/utils';
 import { Divider, Tag } from 'antd';
+import { useI18n } from '@/i18n';
 import {
   luckThemes,
   luckQuotes,
@@ -89,6 +90,7 @@ function readLuck(): LuckData {
 }
 
 function DailyLuckCard() {
+  const { t } = useI18n();
   const [luck] = useState<LuckData>(readLuck);
   // const cardRef = useRef<HTMLDivElement>(null);
 
@@ -109,45 +111,45 @@ function DailyLuckCard() {
       <div className={styles.title}>{luck.theme}</div>
       <div className={styles.quote}>{luck.quote}</div>
 
-      <Divider>幸运元素</Divider>
+      <Divider>{t('luck.luckyElements')}</Divider>
       <div className={styles.luckRow}>
-        <span>幸运数字：</span>
+        <span>{t('luck.luckyNumber')}</span>
         <Tag color="gold">{luck.number}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>幸运颜色：</span>
+        <span>{t('luck.luckyColor')}</span>
         <Tag color="purple">{luck.color}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>星座：</span>
+        <span>{t('luck.zodiac')}</span>
         <Tag color="magenta">{luck.zodiac}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>方位：</span>
+        <span>{t('luck.direction')}</span>
         <Tag color="cyan">{luck.direction}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>食物：</span>
+        <span>{t('luck.food')}</span>
         <Tag color="orange">{luck.food}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>物品：</span>
+        <span>{t('luck.object')}</span>
         <Tag color="blue">{luck.object}</Tag>
       </div>
       <div className={styles.luckRow}>
-        <span>关键词：</span>
+        <span>{t('luck.keyword')}</span>
         <Tag color="lime">{luck.keyword}</Tag>
       </div>
 
-      <Divider>今日宜忌</Divider>
+      <Divider>{t('luck.goodBad')}</Divider>
       <div className={styles.luckRow}>
-        ✅ 宜：
+        ✅ {t('luck.good')}
         {luck.good.map((item: string) => (
           <Tag color="green" key={item}>{item}</Tag>
         ))}
       </div>
       <div className={styles.luckRow}>
-        ❌ 忌：
+        ❌ {t('luck.bad')}
         {luck.bad.map((item: string) => (
           <Tag color="red" key={item}>{item}</Tag>
         ))}

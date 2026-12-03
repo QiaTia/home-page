@@ -1,9 +1,11 @@
 import { ComponentChildren, createElement } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '@/i18n';
+import type { MessageKey } from '@/i18n/types';
 
 export interface RouteConfig {
   path: string;
-  title?: string;
+  titleKey?: MessageKey;
   /** 同步组件为函数声明，懒加载路由为返回 import() 的箭头函数 */
   component: any;
 }
@@ -98,13 +100,13 @@ function RouteView({ config, url, loading }: RouteViewProps) {
           padding: '48px 16px',
         }}
       >
-        <div>页面加载失败，请检查网络后重试~</div>
+        <div>{t('router.loadFail')}</div>
         <div style={{ display: 'flex', gap: '12px' }}>
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            重试
+            {t('router.retry')}
           </button>
           <button type="button" onClick={() => window.location.reload()}>
-            刷新页面
+            {t('router.refresh')}
           </button>
         </div>
       </div>

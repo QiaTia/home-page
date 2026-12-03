@@ -11,6 +11,7 @@
 import { fmtSize, fmtTime } from "./rom";
 import { NES_BUTTONS, padButtonLabel } from "./input";
 import { DEFAULT_SETTINGS, saveSettings, pickFile } from "./storage";
+import { t } from "@/i18n";
 
 const SLOT_COUNT = 6;
 
@@ -30,7 +31,7 @@ function padKeyLabel(k) {
   const s = String(k);
   if (s.startsWith("axis")) {
     const n = s.slice(4, -1);
-    return `轴${n}${s.endsWith("-") ? "−" : "+"}`;
+    return t("fc.axis", { index: n, sign: s.endsWith("-") ? "−" : "+" });
   }
   return padButtonLabel(Number(s));
 }
@@ -111,7 +112,7 @@ export class UI {
     $("btnShot").onclick = () => a.screenshot();
     $("btnFull").onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen();
-      else el.screenShell.requestFullscreen?.().catch(() => this.toast("浏览器拒绝了全屏请求", "warn"));
+      else el.screenShell.requestFullscreen?.().catch(() => this.toast(t("fc.fullscreenDenied"), "warn"));
     };
     $("btnPanel").onclick = () => {
       el.layout.classList.toggle("panel-collapsed");
@@ -187,7 +188,7 @@ export class UI {
       s.keymap = structuredClone(DEFAULT_SETTINGS.keymap);
       s.padmap = structuredClone(DEFAULT_SETTINGS.padmap);
       this.persist(); this.renderMapTable();
-      this.toast("已恢复默认按键映射", "success");
+      this.toast(t("fc.keymapReset"), "success");
     };
     $("captureCancel").onclick = () => this.cancelRemap();
 
@@ -206,7 +207,7 @@ export class UI {
     });
     $("btnHapTest").onclick = () => {
       const ok = this.app.haptics.pulse("test");
-      this.toast(ok ? "已发送震动指令（感受手柄振动）" : "当前设备 / 浏览器不支持震动，已静默禁用", ok ? "success" : "warn");
+      this.toast(ok ? t("fc.hapticFired") : t("fc.hapticUnsupported"), ok ? "success" : "warn");
       this.refreshHapticSupport();
     };
 
@@ -275,7 +276,7 @@ export class UI {
         if (/\.nes$/i.test(f.name)) a.importRomFile(f);
         else if (/\.sav$/i.test(f.name)) a.importSramFile(f);
         else if (/\.json$/i.test(f.name)) a.importStateFile(f);
-        else this.toast(`不支持的文件类型：${f.name}`, "warn");
+        else this.toast(t("fc.fileTypeUnsupported", { name: f.name }), "warn");
       }
     });
 
@@ -386,7 +387,7 @@ export class UI {
     this.el.chipFps.classList.toggle("warn", v > 0 && v < 55);
     this.el.chipFps.classList.toggle("bad", v === 0 && this.app.core.romLoaded && this.app.core.running);
   }
-  setRomChip(name) { this.el.chipRom.textContent = name || "未加载 ROM"; }
+  setRomChip(name) { this.el.chipRom.textContent = name || t("fc.romNotLoaded"); }
   setPadCount(n) {
     this.el.padCount.textContent = n;
     this.el.chipPad.classList.toggle("on", n > 0);
@@ -394,9 +395,9 @@ export class UI {
   setAudioChip(state) {
     const c = this.el.chipAudio;
     c.classList.remove("on", "off");
-    if (state === "running") { c.textContent = "音频运行中"; c.classList.add("on"); }
-    else if (state === "suspended") { c.textContent = "音频待激活"; c.classList.add("off"); }
-    else { c.textContent = "音频不可用"; c.classList.add("off"); }
+    if (state === "running") { c.textContent = t("fc.audioRunning"); c.classList.add("on"); }
+    else if (state === "suspended") { c.textContent = t("fc.audioSuspended"); c.classList.add("off"); }
+    else { c.textContent = t("fc.audioUnavailable"); c.classList.add("off"); }
   }
 
   setRunning(running) {
@@ -419,7 +420,7 @@ export class UI {
     this.el.ffBadge.textContent = `▶▶ ${sp}×`;
   }
 
-  setLoading(on, text = "正在加载 ROM…") {
+  setLoading(on, text = t("fc.loadingRomDefault")) {
     this.el.loading.hidden = !on;
     this.el.loadingText.textContent = text;
   }
@@ -445,7 +446,7 @@ export class UI {
     const list = this.el.libList;
     list.innerHTML = "";
     if (!items.length) {
-      list.innerHTML = `<div class="lib-empty">未找到游戏<br>点击下方按钮导入 .nes 文件<br>或将自有 ROM 放入站点 roms/ 目录并更新清单</div>`;
+      list.innerHTML = `<div class="lib-empty">${t("fc.libraryEmpty")}</div>`;
       return;
     }
     const frag = document.createDocumentFragment();
@@ -460,13 +461,13 @@ export class UI {
         : `<span class="lib-cover">${escapeHtml(m.name.slice(0, 1))}</span>`;
       const mapperTag = m.mapper != null
         ? `<span class="mapper-tag${m.supported === false ? " bad" : ""}">M${m.mapper}${m.supported === false ? " ✕" : ""}</span>` : "";
-      const sub = m.lastPlayed ? fmtTime(m.lastPlayed) : "未游玩";
+      const sub = m.lastPlayed ? fmtTime(m.lastPlayed) : t("fc.neverPlayed");
       item.innerHTML = `${cover}
         <span class="lib-meta">
           <span class="lib-name">${escapeHtml(m.name)}</span>
           <span class="lib-sub">${mapperTag}<span>${sub}</span></span>
         </span>
-        ${m.transient ? "<span></span>" : `<span class="lib-del" role="button" title="从游戏库移除" tabindex="0">✕</span>`}`;
+        ${m.transient ? "<span></span>" : `<span class="lib-del" role="button" title="${t("fc.removeFromLibrary")}" tabindex="0">✕</span>`}`;
       item.onclick = () => {
         app.actions.playEntry(m);
         if (matchMedia("(max-width: 760px)").matches) {
@@ -492,16 +493,16 @@ export class UI {
       const card = document.createElement("div");
       card.className = "slot-card" + (rec ? " filled" : "");
       card.innerHTML = `
-        <span class="slot-thumb">${rec?.thumb ? `<img src="${rec.thumb}" alt="存档缩略图">` : `槽位 ${slot}`}</span>
+        <span class="slot-thumb">${rec?.thumb ? `<img src="${rec.thumb}" alt="${t("fc.stateThumbAlt")}">` : t("fc.slotLabel", { slot })}</span>
         <span class="slot-info">
           <span class="slot-title"><span class="slot-no">SLOT ${slot}${app.quickSlot === slot ? " ⚡" : ""}</span></span>
-          <span class="slot-ts">${rec ? escapeHtml(rec.name) + " · " + fmtTime(rec.ts) : "空"}</span>
+          <span class="slot-ts">${rec ? escapeHtml(rec.name) + " · " + fmtTime(rec.ts) : t("fc.empty")}</span>
           <span class="slot-actions">
-            <button class="btn tiny" data-act="save" ${loaded ? "" : "disabled"}>存入</button>
-            <button class="btn tiny" data-act="load" ${rec ? "" : "disabled"}>读取</button>
-            <button class="btn tiny" data-act="export" ${rec ? "" : "disabled"}>导出</button>
-            <button class="btn tiny" data-act="rename" ${rec ? "" : "disabled"}>改名</button>
-            <button class="btn tiny danger" data-act="del" ${rec ? "" : "disabled"}>删除</button>
+            <button class="btn tiny" data-act="save" ${loaded ? "" : "disabled"}>${t("fc.slotSave")}</button>
+            <button class="btn tiny" data-act="load" ${rec ? "" : "disabled"}>${t("fc.slotLoad")}</button>
+            <button class="btn tiny" data-act="export" ${rec ? "" : "disabled"}>${t("fc.slotExport")}</button>
+            <button class="btn tiny" data-act="rename" ${rec ? "" : "disabled"}>${t("fc.slotRename")}</button>
+            <button class="btn tiny danger" data-act="del" ${rec ? "" : "disabled"}>${t("fc.slotDelete")}</button>
           </span>
         </span>`;
       card.querySelector('[data-act="save"]').onclick = () => app.actions.saveSlot(slot);
@@ -534,7 +535,7 @@ export class UI {
     this.el.renameModal.hidden = true;
     const cb = this._renameCb;
     this._renameCb = null;
-    if (ok && cb) cb(this.el.renameInput.value.trim() || "未命名存档");
+    if (ok && cb) cb(this.el.renameInput.value.trim() || t("fc.unnamedState"));
   }
 
   // ------------------------------ 手柄 ------------------------------
@@ -542,16 +543,16 @@ export class UI {
     const box = this.el.padList;
     this.setPadCount(pads.length);
     if (!pads.length) {
-      box.innerHTML = `<p class="hint">未检测到手柄</p>`;
+      box.innerHTML = `<p class="hint">${t("fc.noGamepad")}</p>`;
     } else {
       box.innerHTML = pads.map((gp, i) => {
         const hap = this.app.haptics.probe(gp);
         return `<div class="pad-card">
           <div class="pad-name">🎮 ${escapeHtml(gp.id.slice(0, 60))}</div>
           <div class="pad-sub">
-            <span class="tag ok">玩家 ${i + 1}</span>
-            <span class="tag">${gp.mapping === "standard" ? "标准映射" : "非标准映射"}</span>
-            <span class="tag ${hap ? "ok" : "no"}">${hap ? "支持震动" : "不支持震动"}</span>
+            <span class="tag ok">${t("fc.playerN", { n: i + 1 })}</span>
+            <span class="tag">${gp.mapping === "standard" ? t("fc.mappingStandard") : t("fc.mappingCustom")}</span>
+            <span class="tag ${hap ? "ok" : "no"}">${hap ? t("fc.hapticSupported") : t("fc.hapticNotSupported")}</span>
           </div>
         </div>`;
       }).join("");
@@ -562,9 +563,9 @@ export class UI {
   refreshHapticSupport(pads) {
     pads = pads || this.app.input.getConnectedPads();
     const tag = this.el.hapticSupport;
-    if (!pads.length) { tag.textContent = "未检测"; tag.className = "tag"; return; }
+    if (!pads.length) { tag.textContent = t("fc.notDetected"); tag.className = "tag"; return; }
     const any = pads.some((gp) => this.app.haptics.probe(gp));
-    tag.textContent = any ? "可用" : "设备不支持";
+    tag.textContent = any ? t("fc.available") : t("fc.deviceUnsupported");
     tag.className = "tag " + (any ? "ok" : "no");
   }
 
@@ -586,9 +587,9 @@ export class UI {
     const s = this.app.settings;
     const player = Number(this.el.mapPlayer.value);
     const rows = [...NES_BUTTONS, "TURBO_A", "TURBO_B"];
-    const labels = { A: "A", B: "B", SELECT: "Select", START: "Start", UP: "上", DOWN: "下", LEFT: "左", RIGHT: "右", TURBO_A: "A 连发", TURBO_B: "B 连发" };
+    const labels = { A: "A", B: "B", SELECT: "Select", START: "Start", UP: t("fc.btnUp"), DOWN: t("fc.btnDown"), LEFT: t("fc.btnLeft"), RIGHT: t("fc.btnRight"), TURBO_A: t("fc.btnTurboA"), TURBO_B: t("fc.btnTurboB") };
     const findKey = (obj, btn) => Object.keys(obj).find((k) => obj[k] === btn);
-    let html = `<tr><th>NES</th><th>键盘</th><th>手柄 P${player}</th></tr>`;
+    let html = `<tr><th>NES</th><th>${t("fc.colKeyboard")}</th><th>${t("fc.colGamepad", { player })}</th></tr>`;
     for (const btn of rows) {
       const kc = findKey(s.keymap, btn);
       const pk = findKey(s.padmap[player] || {}, btn);
@@ -608,8 +609,8 @@ export class UI {
     this.root.querySelectorAll(".map-key.listening").forEach((x) => x.classList.remove("listening"));
     btnEl?.classList.add("listening");
     this.el.captureText.textContent = kind === "key"
-      ? `为「${btn}」按下键盘按键…`
-      : `为「${btn}」按下手柄按键 / 拨动摇杆…`;
+      ? t("fc.captureKey", { btn })
+      : t("fc.capturePad", { btn });
     this.el.captureOverlay.hidden = false;
     this.app.input.startCapture(kind, player, (result) => {
       this.el.captureOverlay.hidden = true;
@@ -625,7 +626,7 @@ export class UI {
       }
       this.persist();
       this.renderMapTable();
-      this.toast(`映射已更新：${btn}`, "success");
+      this.toast(t("fc.mappingUpdated", { btn }), "success");
     });
   }
 
@@ -639,16 +640,16 @@ export class UI {
   renderRomInfo() {
     const rom = this.app.currentRom;
     const tb = this.el.romInfo.querySelector("tbody") || this.el.romInfo;
-    if (!rom) { tb.innerHTML = `<tr><td colspan="2" class="hint">未加载</td></tr>`; return; }
+    if (!rom) { tb.innerHTML = `<tr><td colspan="2" class="hint">${t("fc.notLoaded")}</td></tr>`; return; }
     const h = rom.header;
     const rows = [
-      ["名称", rom.name], ["指纹", rom.id],
+      [t("fc.infoName"), rom.name], [t("fc.infoFingerprint"), rom.id],
       ["Mapper", `${h.mapper} · ${h.mapperName}${h.submapper ? " (sub " + h.submapper + ")" : ""}`],
       ["PRG / CHR", `${fmtSize(h.prgSize)} / ${h.chrSize ? fmtSize(h.chrSize) : "CHR-RAM"}`],
-      ["镜像 / 区域", `${h.mirroring} · ${h.region}`],
-      ["电池存档", h.battery ? "支持 (8KB SRAM)" : "无"],
-      ["头部格式", h.nes2 ? "NES 2.0" : "iNES 1.0"],
-      ["文件大小", fmtSize(rom.bytes.length)],
+      [t("fc.infoMirrorRegion"), `${h.mirroring} · ${h.region}`],
+      [t("fc.infoBattery"), h.battery ? t("fc.batterySupported") : t("fc.none")],
+      [t("fc.infoHeaderFormat"), h.nes2 ? "NES 2.0" : "iNES 1.0"],
+      [t("fc.infoFileSize"), fmtSize(rom.bytes.length)],
     ];
     tb.innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${escapeHtml(String(v))}</td></tr>`).join("");
   }
@@ -658,7 +659,7 @@ export class UI {
     const list = this.el.cheatList;
     this.$("cheatMaster").checked = app.cheats.enabled;
     if (!app.cheats.codes.length) {
-      list.innerHTML = `<p class="hint">当前游戏暂无金手指码</p>`;
+      list.innerHTML = `<p class="hint">${t("fc.noCheats")}</p>`;
       return;
     }
     list.innerHTML = "";

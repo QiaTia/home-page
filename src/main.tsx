@@ -1,7 +1,9 @@
 import { render } from 'preact'
 import Layout from './layout/'
+import { initLocale } from './i18n'
 import './index.less'
 
+initLocale();
 render(<Layout />, document.body);
 
 /**

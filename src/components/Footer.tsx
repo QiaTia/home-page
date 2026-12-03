@@ -1,39 +1,42 @@
 import { JSX } from "preact";
+import { LOCALE_OPTIONS, useI18n } from "@/i18n";
+import type { Locale } from "@/i18n/types";
 
 interface footerItemProps {
+  key: string
   title: string
   list?: Array<string>
   content?: string | JSX.Element
 }
 
 interface friendsItemProps {  name: string; href: string, remarks: string }
-interface friendsProps { title: string; list: Array<friendsItemProps> }
 
 export default function() {
-  const myFriends: friendsProps  = {
-    title: "我的朋友们",
-    list: [
-      {
-        name: "TimeCost",
-        href: "http://timecost.top",
-        remarks: ""
-      }, {
-        name: "V2EX",
-        href: "https://www.v2ex.com",
-        remarks: ""
-      }
-    ]
-  }
-  
-  const footerContent:Array<footerItemProps> = [
+  const { t, locale, setLocale } = useI18n();
+  const myFriends: Array<friendsItemProps> = [
     {
-      title: "我的朋友们",
-      content: <>{ myFriends.list.map(({ name, href }, i)=><a key={ i } href={ href +'?r=https://qiatia.cn' } target="_blank">{ name }</a>) }</>
+      name: "TimeCost",
+      href: "http://timecost.top",
+      remarks: ""
     }, {
-      title: "关于网站",
-      content: "Begin with interest, and be loyal to technology."
+      name: "V2EX",
+      href: "https://www.v2ex.com",
+      remarks: ""
+    }
+  ]
+
+  const footerContent: Array<footerItemProps> = [
+    {
+      key: 'friends',
+      title: t('footer.friends'),
+      content: <>{ myFriends.map(({ name, href }, i)=><a key={ i } href={ href +'?r=https://qiatia.cn' } target="_blank">{ name }</a>) }</>
     }, {
-      title: "联系我",
+      key: 'about',
+      title: t('footer.about'),
+      content: t('footer.aboutText')
+    }, {
+      key: 'contact',
+      title: t('footer.contact'),
       content: <>
         <a href="mailto:QiaTia@qq.com">QiaTia@qq.com</a>
         <a href="https://github.com/QiaTia" target="_blank">GitHub</a>
@@ -45,27 +48,32 @@ export default function() {
     <div className="flex-row typo">
       {
         footerContent.map(item=>
-          <div className="flex-auto" key={ item.title }>
+          <div className="flex-auto" key={ item.key }>
             <span>» {item.title}:</span>
             <div className="color-grey">
               {
                 item.content && item.content
               }
               {
-                item.list && item.list.map((t, i)=><p key={ i }>{t}</p>)
+                item.list && item.list.map((text, i)=><p key={ i }>{text}</p>)
               }
             </div>
           </div>
         )
       }
-      {/* <div className="foot-friends">
-        <div className="title">» { myFriends.title }:</div>
-        <div className="content">
-          {
-            myFriends.list.map(({href, name})=><a href={href} target="_blank" key={name}>{name}</a>)
-          }
-        </div>
-      </div> */}
+    </div>
+    <div className="footer-lang-row">
+      <label className="footer-lang-label" for="footer-lang">{t('footer.language')}</label>
+      <select
+        id="footer-lang"
+        className="footer-lang"
+        value={locale}
+        onChange={(event) => setLocale(event.currentTarget.value as Locale)}
+      >
+        {LOCALE_OPTIONS.map((item) => (
+          <option key={item.value} value={item.value}>{item.label}</option>
+        ))}
+      </select>
     </div>
     <p className="copyright typo">Copyright 2018 <a onClick={ e => e.preventDefault() }>QiaTia</a></p>
   </footer>

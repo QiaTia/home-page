@@ -2,6 +2,7 @@ import classNames from 'classnames';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { speak } from '@/utils/tts';
 import TtsSetup from '@/components/TtsSetup';
+import { useI18n } from '@/i18n';
 import { books, getCachedBook, loadBook, type WordItem } from './books';
 import './index.less';
 
@@ -68,6 +69,7 @@ interface PickerProps {
 
 /** 词库与章节选择面板 */
 function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps) {
+  const { t } = useI18n();
   const [activeBook, setActiveBook] = useState(bookIndex);
   const [activeChapter, setActiveChapter] = useState(chapterIndex);
   const [group, setGroup] = useState<BookGroup>('all');
@@ -135,10 +137,10 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
       >
         <header class="wt-picker-head">
           <div>
-            <h3 id="wt-picker-title">选择词库</h3>
-            <p>选择考试词库与章节，开始本轮练习</p>
+            <h3 id="wt-picker-title">{t('wt.pickerTitle')}</h3>
+            <p>{t('wt.pickerDesc')}</p>
           </div>
-          <button class="wt-icon-btn muted" title="关闭" aria-label="关闭" onClick={onClose}>
+          <button class="wt-icon-btn muted" title={t('common.close')} aria-label={t('common.close')} onClick={onClose}>
             <svg viewBox="0 0 24 24">
               <path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z" />
             </svg>
@@ -152,15 +154,14 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
             class={classNames(group === 'all' && 'active')}
             onClick={() => switchGroup('all')}
           >
-            全部
-          </button>
-          <button
+            {t('wt.groupAll')}
+          </button>          <button
             role="tab"
             aria-selected={group === 'cet'}
             class={classNames(group === 'cet' && 'active')}
             onClick={() => switchGroup('cet')}
           >
-            大学英语
+            {t('wt.groupCet')}
           </button>
           <button
             role="tab"
@@ -168,7 +169,7 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
             class={classNames(group === 'gz' && 'active')}
             onClick={() => switchGroup('gz')}
           >
-            高中英语（人教版）
+            {t('wt.groupGz')}
           </button>
         </div>
 
@@ -199,7 +200,7 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
                 </div>
                 <p class="wt-book-title">{item.title}</p>
                 <div class="wt-book-bottom">
-                  <span>{item.count} 词</span>
+                  <span>{t('wt.wordCount', { count: item.count })}</span>
                   <svg class="wt-book-icon" viewBox="0 0 48 40">
                     <rect x="4" y="12" width="7" height="24" rx="2" fill="#c9c8f5" />
                     <rect x="15" y="6" width="7" height="30" rx="2" fill="#f2c9b8" />
@@ -213,10 +214,10 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
         </div>
 
         <div class="wt-chapters-head">
-          <span>选择章节</span>
+          <span>{t('wt.chooseChapter')}</span>
           <span>
-            共 {chapterCount} 章
-            {book.chapters ? '' : ` · 每章 ${WORDS_PER_CHAPTER} 词`}
+            {t('wt.chapterSummary', { count: chapterCount })}
+            {book.chapters ? '' : t('wt.chapterPerPage', { count: WORDS_PER_CHAPTER })}
           </span>
         </div>
 
@@ -236,10 +237,10 @@ function BookPicker({ bookIndex, chapterIndex, onConfirm, onClose }: PickerProps
 
         <footer class="wt-picker-foot">
           <button class="wt-btn ghost" onClick={onClose}>
-            取消
+            {t('wt.cancel')}
           </button>
           <button class="wt-btn" onClick={() => onConfirm(activeBook, activeChapter)}>
-            开始练习
+            {t('wt.startPractice')}
           </button>
         </footer>
       </div>
@@ -290,6 +291,7 @@ function readProgress(): SavedProgress | null {
 }
 
 export default function WordTyping() {
+  const { t } = useI18n();
   /** 首次渲染时读取本地进度，并校正到词库/章节的有效范围 */
   const [initial] = useState(() => {
     const saved = readProgress();
@@ -512,15 +514,15 @@ export default function WordTyping() {
       <div class="wt-shell">
         <header class="wt-topbar">
           <button class="wt-chapter" onClick={() => setPickerOpen(true)}>
-            {book.short} · {chapter?.[0]?.c ?? `第 ${chapterIndex + 1} 章`}
+            {book.short} · {chapter?.[0]?.c ?? t('wt.chapterFallback', { n: chapterIndex + 1 })}
             <svg class="wt-chevron" viewBox="0 0 24 24">
               <path d="M7 10l5 5 5-5z" />
             </svg>
           </button>
-          <span class="wt-accent">美音</span>
+          <span class="wt-accent">{t('wt.accent')}</span>
           <button
             class="wt-icon-btn"
-            title="朗读单词"
+            title={t('wt.speakWord')}
             disabled={!word}
             onClick={() => word && speak(word.w)}
           >
@@ -542,10 +544,10 @@ export default function WordTyping() {
                 }
               }}
             >
-              {!started ? 'Start' : paused ? '继续' : 'Pause'}
+              {!started ? t('wt.start') : paused ? t('wt.continue') : t('wt.pause')}
             </button>
             <button class="wt-btn skip" disabled={!word} onClick={() => moveWord(1)}>
-              Skip
+              {t('wt.skip')}
             </button>
           </div>
         </header>
@@ -576,7 +578,7 @@ export default function WordTyping() {
                       {char}
                     </span>
                   ))}
-                  <button class="wt-icon-btn" title="朗读" onClick={() => speak(word.w)}>
+                  <button class="wt-icon-btn" title={t('wt.speak')} onClick={() => speak(word.w)}>
                     <svg viewBox="0 0 24 24">
                       <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
                     </svg>
@@ -585,12 +587,12 @@ export default function WordTyping() {
                 {word.p && <div class="wt-phonetic">AmE: [{word.p}]</div>}
                 <div class="wt-trans">{word.t}</div>
                 <div class="wt-tools">
-                  <button class="wt-icon-btn" title="重新朗读" onClick={() => speak(word.w)}>
+                  <button class="wt-icon-btn" title={t('wt.respeak')} onClick={() => speak(word.w)}>
                     <svg viewBox="0 0 24 24">
                       <path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" />
                     </svg>
                   </button>
-                  <button class="wt-icon-btn" title="换一个" onClick={() => moveWord(1)}>
+                  <button class="wt-icon-btn" title={t('wt.next')} onClick={() => moveWord(1)}>
                     <svg viewBox="0 0 24 24">
                       <path d="M7.5 5.6 3 12l4.5 6.4 1.6-1.1L5.5 12l3.6-5.3-1.6-1.1zm9 0-1.6 1.1L18.5 12l-3.6 5.3 1.6 1.1L21 12l-4.5-6.4zM12 3h-2l3 18h2l-3-18z" />
                     </svg>
@@ -611,8 +613,8 @@ export default function WordTyping() {
                     }}
                   >
                     <div class="wt-mask-card">
-                      <strong>{started ? '已暂停' : '按任意键继续'}</strong>
-                      <span>{started ? '点击继续练习' : '开始计时并统计正确率'}</span>
+                      <strong>{started ? t('wt.paused') : t('wt.pressAny')}</strong>
+                      <span>{started ? t('wt.clickResume') : t('wt.startHint')}</span>
                     </div>
                   </div>
                 )}
@@ -630,14 +632,14 @@ export default function WordTyping() {
             <section class="wt-center wt-loading" aria-busy={loadState === 'loading'}>
               {loadState === 'error' ? (
                 <div class="wt-load-error" role="alert">
-                  <p>词库加载失败，请检查网络后重试</p>
+                  <p>{t('wt.loadError')}</p>
                   <button class="wt-btn" onClick={() => setReloadKey((key) => key + 1)}>
-                    重试
+                    {t('wt.retry')}
                   </button>
                 </div>
               ) : (
                 <div class="wt-loading-box">
-                  <span class="wt-loading-text">词库加载中…</span>
+                  <span class="wt-loading-text">{t('wt.loading')}</span>
                   <span class="wt-loading-bar" />
                 </div>
               )}
@@ -648,11 +650,11 @@ export default function WordTyping() {
         <footer class="wt-stats">
           <div class="wt-stat">
             <strong>{formatTime(elapsed)}</strong>
-            <span>时间</span>
+            <span>{t('wt.statTime')}</span>
           </div>
           <div class="wt-stat">
             <strong>{stats.total}</strong>
-            <span>输入数</span>
+            <span>{t('wt.statInput')}</span>
           </div>
           <div class="wt-stat">
             <strong>{wpm}</strong>
@@ -660,11 +662,11 @@ export default function WordTyping() {
           </div>
           <div class="wt-stat">
             <strong>{stats.correct}</strong>
-            <span>正确数</span>
+            <span>{t('wt.statCorrect')}</span>
           </div>
           <div class="wt-stat">
             <strong>{accuracy}</strong>
-            <span>正确率</span>
+            <span>{t('wt.statAccuracy')}</span>
           </div>
         </footer>
       </div>

@@ -1,8 +1,10 @@
 import classNames from 'classnames';
 import { useEffect, useState } from 'preact/hooks';
 import notify from '@/utils/notify';
+import { useI18n } from '@/i18n';
+import type { MessageKey } from '@/i18n/types';
 import {
-  LOCAL_VOICES,
+  getLocalVoices,
   ensureTtsMode,
   getApiVoices,
   getNativeVoices,
@@ -23,14 +25,15 @@ interface DialogProps {
   requireChoice?: boolean;
 }
 
-const MODES: Array<{ value: TtsMode; label: string; desc: string }> = [
-  { value: 'native', label: '系统语音', desc: '浏览器内置，离线可用' },
-  { value: 'api', label: '在线语音', desc: '音质更好，需要联网' },
-  { value: 'local', label: '离线语音', desc: '首次约 1.2MB，之后离线' },
+const MODES: Array<{ value: TtsMode; labelKey: MessageKey; descKey: MessageKey }> = [
+  { value: 'native', labelKey: 'tts.mode.native', descKey: 'tts.mode.nativeDesc' },
+  { value: 'api', labelKey: 'tts.mode.api', descKey: 'tts.mode.apiDesc' },
+  { value: 'local', labelKey: 'tts.mode.local', descKey: 'tts.mode.localDesc' },
 ];
 
 /** 朗读设置弹窗：合成方式 + 发音人 + 试听 */
 export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<TtsMode>('api');
   const [voice, setVoice] = useState('');
   const [apiVoices, setApiVoices] = useState<VoiceOption[]>([]);
@@ -59,7 +62,8 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
 
   useEffect(() => {
     if (!open) return;
-    const list = mode === 'api' ? apiVoices : mode === 'native' ? nativeVoices : LOCAL_VOICES;
+    const localVoices = getLocalVoices();
+    const list = mode === 'api' ? apiVoices : mode === 'native' ? nativeVoices : localVoices;
     if (!list.length) {
       setVoice('');
       return;
@@ -76,7 +80,7 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
 
   if (!open) return null;
 
-  const options = mode === 'api' ? apiVoices : mode === 'native' ? nativeVoices : LOCAL_VOICES;
+  const options = mode === 'api' ? apiVoices : mode === 'native' ? nativeVoices : getLocalVoices();
 
   async function preview() {
     if (previewing) return;
@@ -84,7 +88,7 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
     try {
       await previewTts('Hello', mode, voice);
     } catch {
-      notify.error('试听失败，请检查网络或稍后重试');
+      notify.error(t('tts.previewFail'));
     } finally {
       setPreviewing(false);
     }
@@ -106,17 +110,17 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <header class="tts-head">
-          <h3 id="tts-title">{requireChoice ? '选择朗读方式' : '朗读设置'}</h3>
+          <h3 id="tts-title">{requireChoice ? t('tts.titleChoose') : t('tts.title')}</h3>
           {!requireChoice && (
-            <button class="tts-close" type="button" aria-label="关闭" onClick={onClose}>
+            <button class="tts-close" type="button" aria-label={t('tts.close')} onClick={onClose}>
               ×
             </button>
           )}
         </header>
         <p class="tts-desc">
           {requireChoice
-            ? '当前浏览器未提供可用的英文语音合成，请选择一种朗读方式：'
-            : '选择合成方式与发音人，保存后立即生效。'}
+            ? t('tts.descChoose')
+            : t('tts.desc')}
         </p>
 
         <div class="tts-modes">
@@ -130,8 +134,8 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
                 disabled={disabled}
                 onClick={() => setMode(item.value)}
               >
-                <strong>{item.label}</strong>
-                <span>{disabled ? '当前浏览器没有可用英文语音' : item.desc}</span>
+                <strong>{t(item.labelKey)}</strong>
+                <span>{disabled ? t('tts.noNative') : t(item.descKey)}</span>
               </button>
             );
           })}
@@ -139,9 +143,9 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
 
         <div class="tts-voices">
           {mode === 'api' && loadingApi ? (
-            <p class="tts-empty">发音人加载中…</p>
+            <p class="tts-empty">{t('tts.loadingVoices')}</p>
           ) : options.length === 0 ? (
-            <p class="tts-empty">暂无可用发音人</p>
+            <p class="tts-empty">{t('tts.noVoices')}</p>
           ) : (
             options.map((item) => (
               <button
@@ -159,15 +163,15 @@ export function TtsDialog({ open, onClose, requireChoice }: DialogProps) {
         </div>
 
         {mode === 'local' && (
-          <p class="tts-tip">首次使用离线语音需加载约 1.2MB 语音包，之后断网也能朗读。</p>
+          <p class="tts-tip">{t('tts.offlineTip')}</p>
         )}
 
         <footer class="tts-foot">
           <button class="tts-btn ghost" type="button" disabled={previewing} onClick={preview}>
-            {previewing ? '播放中…' : '试听'}
+            {previewing ? t('tts.playing') : t('tts.preview')}
           </button>
           <button class="tts-btn" type="button" onClick={save}>
-            保存
+            {t('tts.save')}
           </button>
         </footer>
       </div>

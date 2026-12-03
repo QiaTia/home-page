@@ -1,4 +1,5 @@
 import notify from './notify';
+import { t } from '@/i18n';
 
 /** 朗读方式：系统内置 / 服务端接口 / 浏览器本地离线引擎 */
 export type TtsMode = 'native' | 'api' | 'local';
@@ -60,9 +61,9 @@ const SANO_VOICE = 'heartnano';
 const SANO_VOICE_DIR = 'heartnano-dsp';
 
 /** 离线引擎内置的英文音色（SanoTTS，仅保留英文轻量语音） */
-export const LOCAL_VOICES: VoiceOption[] = [
-  { id: SANO_VOICE, name: 'SanoTTS · 美音（轻量）' },
-];
+export function getLocalVoices(): VoiceOption[] {
+  return [{ id: SANO_VOICE, name: t('tts.voice.heartnano') }];
+}
 
 function readStorage(key: string) {
   try {
@@ -420,7 +421,7 @@ async function speakLocal(text: string): Promise<void> {
   const key = `${SANO_VOICE}|${text}`;
   const cached = localCache.get(key);
   if (cached) return playUrl(cached);
-  if (!sanoTask) notify.info('正在加载离线语音（约 1MB），请稍候…', '离线语音', 4000);
+  if (!sanoTask) notify.info(t('tts.loadingOffline'), t('tts.loadingOfflineTitle'), 4000);
   // 多个请求同时合成会重复占用内存，这里串行执行
   const task = localQueue.then(() => synthesizeLocal(text));
   localQueue = task.catch(() => {});
